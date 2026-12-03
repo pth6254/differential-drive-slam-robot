@@ -1,0 +1,13 @@
+# ===== Goal: 목표 좌표 (map 기준, m) =====
+float64 x
+float64 y
+---
+# ===== Result =====
+bool success
+float64 final_distance   # 도착 시 남은 거리 (m)
+string message
+---
+# ===== Feedback =====
+float64 distance_remaining
+float64 current_x
+float64 current_y

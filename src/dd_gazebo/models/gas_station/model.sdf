@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<sdf version="1.5">
+    <model name="Gas Station">
+        <static>true</static>
+        <link name="link">
+            <pose>0 0 0 0 0 0</pose>
+            <collision name="collision">
+                <geometry>
+                    <mesh>
+                        <uri>model://gas_station/meshes/gas_station.dae</uri>
+                    </mesh>
+                </geometry>
+            </collision>
+            <visual name="visual">
+                <geometry>
+                    <mesh>
+                        <uri>model://gas_station/meshes/gas_station.dae</uri>
+                    </mesh>
+                </geometry>
+                <material>
+                    <diffuse>1 1 1 1</diffuse><specular>0.1 0.1 0.1 1</specular><pbr><metal><albedo_map>model://gas_station/materials/textures/GasStation_Diffuse.png</albedo_map><roughness>0.85</roughness><metalness>0.0</metalness></metal></pbr>
+                    <shader type="normal_map_object_space">
+                        <normal_map>GasStation_Normal.png</normal_map>
+                    </shader>
+                </material>
+            </visual>
+        </link>
+    </model>
+</sdf>

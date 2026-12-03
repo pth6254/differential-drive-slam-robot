@@ -1,0 +1,117 @@
+<?xml version="1.0"?>
+<!-- 미로형 world: 10m x 8m, 방 3개 + 통로 + 기둥 -->
+<sdf version="1.9">
+  <world name="dd_maze">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- 필수 시스템 플러그인 -->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <!-- 라이다(gpu_lidar) 렌더링용 -->
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <!-- IMU 센서용 -->
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.8 0.8 0.8 1</diffuse>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- 바닥 -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>100 100</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>100 100</size></plane></geometry>
+          <material><ambient>0.8 0.8 0.8 1</ambient><diffuse>0.8 0.8 0.8 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+        <!-- 벽: 외벽 + 내부 칸막이 (높이 0.5m) -->
+    <model name="walls">
+      <static>true</static>
+      <link name="link">
+        <collision name="north_c"><pose>0 4 0.25 0 0 0</pose><geometry><box><size>10 0.1 0.5</size></box></geometry></collision>
+        <visual name="north_v"><pose>0 4 0.25 0 0 0</pose><geometry><box><size>10 0.1 0.5</size></box></geometry><material><ambient>0.6 0.6 0.7 1</ambient><diffuse>0.6 0.6 0.7 1</diffuse></material></visual>
+        <collision name="south_c"><pose>0 -4 0.25 0 0 0</pose><geometry><box><size>10 0.1 0.5</size></box></geometry></collision>
+        <visual name="south_v"><pose>0 -4 0.25 0 0 0</pose><geometry><box><size>10 0.1 0.5</size></box></geometry><material><ambient>0.6 0.6 0.7 1</ambient><diffuse>0.6 0.6 0.7 1</diffuse></material></visual>
+        <collision name="east_c"><pose>5 0 0.25 0 0 0</pose><geometry><box><size>0.1 8 0.5</size></box></geometry></collision>
+        <visual name="east_v"><pose>5 0 0.25 0 0 0</pose><geometry><box><size>0.1 8 0.5</size></box></geometry><material><ambient>0.6 0.6 0.7 1</ambient><diffuse>0.6 0.6 0.7 1</diffuse></material></visual>
+        <collision name="west_c"><pose>-5 0 0.25 0 0 0</pose><geometry><box><size>0.1 8 0.5</size></box></geometry></collision>
+        <visual name="west_v"><pose>-5 0 0.25 0 0 0</pose><geometry><box><size>0.1 8 0.5</size></box></geometry><material><ambient>0.6 0.6 0.7 1</ambient><diffuse>0.6 0.6 0.7 1</diffuse></material></visual>
+        <collision name="west_div_a_c"><pose>-1.5 -1.5 0.25 0 0 0</pose><geometry><box><size>0.1 5 0.5</size></box></geometry></collision>
+        <visual name="west_div_a_v"><pose>-1.5 -1.5 0.25 0 0 0</pose><geometry><box><size>0.1 5 0.5</size></box></geometry><material><ambient>0.6 0.6 0.7 1</ambient><diffuse>0.6 0.6 0.7 1</diffuse></material></visual>
+        <collision name="west_div_b_c"><pose>-1.5 3.1 0.25 0 0 0</pose><geometry><box><size>0.1 1.8 0.5</size></box></geometry></collision>
+        <visual name="west_div_b_v"><pose>-1.5 3.1 0.25 0 0 0</pose><geometry><box><size>0.1 1.8 0.5</size></box></geometry><material><ambient>0.6 0.6 0.7 1</ambient><diffuse>0.6 0.6 0.7 1</diffuse></material></visual>
+        <collision name="ne_div_c"><pose>3.25 1.5 0.25 0 0 0</pose><geometry><box><size>3.5 0.1 0.5</size></box></geometry></collision>
+        <visual name="ne_div_v"><pose>3.25 1.5 0.25 0 0 0</pose><geometry><box><size>3.5 0.1 0.5</size></box></geometry><material><ambient>0.6 0.6 0.7 1</ambient><diffuse>0.6 0.6 0.7 1</diffuse></material></visual>
+        <collision name="se_div_c"><pose>2.5 -2.75 0.25 0 0 0</pose><geometry><box><size>0.1 2.5 0.5</size></box></geometry></collision>
+        <visual name="se_div_v"><pose>2.5 -2.75 0.25 0 0 0</pose><geometry><box><size>0.1 2.5 0.5</size></box></geometry><material><ambient>0.6 0.6 0.7 1</ambient><diffuse>0.6 0.6 0.7 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- 장애물 -->
+    <model name="pillar1">
+      <static>true</static><pose>-3 2.5 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><cylinder><radius>0.25</radius><length>0.5</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.25</radius><length>0.5</length></cylinder></geometry>
+          <material><ambient>0.8 0.5 0.1 1</ambient><diffuse>0.8 0.5 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="pillar2">
+      <static>true</static><pose>-3.2 -2 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><cylinder><radius>0.35</radius><length>0.5</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.35</radius><length>0.5</length></cylinder></geometry>
+          <material><ambient>0.8 0.5 0.1 1</ambient><diffuse>0.8 0.5 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="pillar3">
+      <static>true</static><pose>3.5 3 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><cylinder><radius>0.2</radius><length>0.5</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.2</radius><length>0.5</length></cylinder></geometry>
+          <material><ambient>0.8 0.5 0.1 1</ambient><diffuse>0.8 0.5 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="box1">
+      <static>true</static><pose>0.5 -2.5 0.25 0 0 0.5</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.6 0.6 0.5</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.6 0.6 0.5</size></box></geometry>
+          <material><ambient>0.2 0.6 0.2 1</ambient><diffuse>0.2 0.6 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="box2">
+      <static>true</static><pose>4 -0.5 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.5 1.0 0.5</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.5 1.0 0.5</size></box></geometry>
+          <material><ambient>0.2 0.6 0.2 1</ambient><diffuse>0.2 0.6 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+    <model name="box3">
+      <static>true</static><pose>0.3 2.8 0.25 0 0 0.3</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.8 0.4 0.5</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.8 0.4 0.5</size></box></geometry>
+          <material><ambient>0.2 0.6 0.2 1</ambient><diffuse>0.2 0.6 0.2 1</diffuse></material></visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

@@ -1,0 +1,41 @@
+# 실습 2~5: 시퀀스 미션 설정 (three_tables world / 지도)
+#
+# 가이드 예시는 table_poses 를 '리스트의 리스트'로 적었지만, ROS 2 파라미터는 중첩 리스트를
+# 지원하지 않는다. 그래서 테이블마다 파라미터를 하나씩 둔다 (table_1, table_2, ...).
+#
+# Standby Pose 는 테이블 정보에서 계산한다.
+#   접근 방향(yaw) = 로봇이 주차 면을 바라보는 방향
+#   standby = 테이블 중심 - (table_half_depth + standby_offset) * (cos yaw, sin yaw)
+#   예) Table 1: 중심 (1.5, 1.5), yaw 90°  ->  standby (1.5, 0.75), 로봇은 북쪽(+y)을 봄
+mission_action_client:
+  ros__parameters:
+    use_sim_time: true
+    autostart: false                # true: 노드가 뜨면 바로 시작. false: UI 의 START 를 기다림 (실습 3)
+    exit_when_done: false           # true: DONE/ERROR 가 되면 노드 종료 (UI 없이 시험할 때)
+    stop_duration: 0.5              # CANCEL 뒤 /cmd_vel 0 을 계속 보내는 시간 [s]
+
+    sequence: [1, 2, 3]             # 방문 순서. 예) [3, 1] 이면 T3 -> T1 -> Home
+
+    home_pose: [0.0, 0.0, 0.0]      # x, y, yaw(deg)
+    table_1: [1.5, 1.5, 90.0]       # 테이블 중심 x, y, 접근 방향 yaw(deg) = 주차 면의 법선 반대
+    table_2: [-1.5, 1.5, 90.0]
+    table_3: [0.0, -2.0, -90.0]
+    table_half_depth: 0.3           # 테이블 중심 ~ 주차 면 (0.6 m 테이블)
+    standby_offset: 0.45            # 주차 면 ~ 로봇 중심 대기 거리 [m]
+
+    max_retries: 1                  # Nav2 ABORTED 시 같은 목표 재시도 횟수 (가이드: 1회)
+    server_wait_timeout: 30.0       # navigate_to_pose 서버를 기다리는 최대 시간 [s]
+    goal_response_timeout: 5.0      # goal 수락/거절 응답을 기다리는 최대 시간 [s]
+    max_goal_resends: 3             # 응답이 없어서 goal 을 다시 보내는 최대 횟수
+
+    parking_mode: "service"         # service: /park/start -> /park/undock (실습 5) / skip: 주차 생략
+    parking_settle: 1.0             # skip 모드에서 standby 에 머무는 시간 [s]
+
+    # 실습 4: Failsafe (timeout -> goal 취소 -> 정지 -> 주차기 해제 -> Home -> SAFE RETURN COMPLETE)
+    progress_timeout: 10.0          # 이 시간 동안 진전이 없으면 stall [s]
+    progress_distance: 0.05         # 남은 거리 최소값이 이만큼 줄면 진전 [m] (경로 없음 = 0 은 무시)
+    progress_move: 0.5              # 기준 위치에서 이만큼 벗어나도 진전 [m] (복구 후진 0.3 m 보다 크게)
+    parking_timeout: 40.0           # /park/start 응답 제한 [s] (시뮬레이션 실측 14~23 s)
+    undock_timeout: 20.0            # /park/undock 응답 제한 [s] (실측 6 s)
+    home_timeout: 90.0              # Home 복귀 전체 제한 [s]. 넘거나 stall 이면 정지 후 ERROR (재시도 없음)
+    stop_burst: 5                   # failsafe 때 /cmd_vel 0 을 보내는 횟수 (10 Hz)

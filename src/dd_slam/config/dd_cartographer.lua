@@ -1,0 +1,62 @@
+-- dd 차동구동로봇용 Cartographer 2D SLAM 설정 (실내/실외 공용)
+-- 센서: 라이다(/scan) + 바퀴 오도메트리(/odom) + IMU(/imu/data)
+--   회전 예측은 IMU, 직선 이동 예측은 오도메트리가 맡고, 스캔 매칭이 그 예측을 다듬는다.
+--   그래서 벽이 많은 실내와 벽이 드문 실외를 같은 설정으로 쓴다.
+include "map_builder.lua"
+include "trajectory_builder.lua"
+
+options = {
+  map_builder = MAP_BUILDER,
+  trajectory_builder = TRAJECTORY_BUILDER,
+
+  -- ===== 프레임 설정 =====
+  map_frame = "map",                 -- Cartographer가 만드는 지도 좌표계
+  tracking_frame = "base_link",      -- SLAM이 추적하는 기준점. IMU 가 달린 프레임이어야 한다 (dd.urdf)
+  published_frame = "odom",          -- map -> odom TF를 발행
+  odom_frame = "odom",
+  provide_odom_frame = false,        -- odom -> base_footprint는 Gazebo DiffDrive가 이미 발행
+  publish_frame_projected_to_2d = true,
+
+  -- ===== 사용할 센서 =====
+  use_odometry = true,               -- /odom 사용
+  use_nav_sat = false,
+  use_landmarks = false,
+  num_laser_scans = 1,               -- /scan 1개
+  num_multi_echo_laser_scans = 0,
+  num_subdivisions_per_laser_scan = 1,
+  num_point_clouds = 0,
+
+  -- ===== 주기 =====
+  lookup_transform_timeout_sec = 0.2,
+  submap_publish_period_sec = 0.3,
+  pose_publish_period_sec = 5e-3,
+  trajectory_publish_period_sec = 30e-3,
+  rangefinder_sampling_ratio = 1.,
+  odometry_sampling_ratio = 1.,
+  fixed_frame_pose_sampling_ratio = 1.,
+  imu_sampling_ratio = 1.,
+  landmarks_sampling_ratio = 1.,
+}
+
+MAP_BUILDER.use_trajectory_builder_2d = true
+
+-- ===== 라이다 범위 (launch 의 lidar_max 기본값 30m 와 맞춤) =====
+TRAJECTORY_BUILDER_2D.min_range = 0.1
+TRAJECTORY_BUILDER_2D.max_range = 30.0
+-- 아무것도 안 잡힌 방향은 5m 까지만 빈 공간으로 표시 (탁 트인 곳에서 지도가 과하게 비지 않게)
+TRAJECTORY_BUILDER_2D.missing_data_ray_length = 5.0
+
+-- ===== IMU =====
+-- 자이로로 스캔 사이의 회전을 예측하고, 중력 방향으로 스캔을 수평에 맞춘다.
+-- (2D 에서는 가속도를 적분해 위치를 구하지 않는다. 직선 이동은 오도메트리가 기준)
+TRAJECTORY_BUILDER_2D.use_imu_data = true
+
+-- ===== 스캔 매칭 =====
+-- 전수 탐색 매칭은 끈다. 특징(벽)이 드문 긴 도로에서 스캔만으로 맞추면 위치가 미끄러진다.
+-- IMU + 오도메트리 예측이 좋으므로, 그 예측에서 크게 벗어나지 않게 가중치를 높인다 (기본 10 / 40).
+TRAJECTORY_BUILDER_2D.use_online_correlative_scan_matching = false
+TRAJECTORY_BUILDER_2D.ceres_scan_matcher.translation_weight = 10.
+TRAJECTORY_BUILDER_2D.ceres_scan_matcher.rotation_weight = 60.
+TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = math.rad(0.1)
+
+return options

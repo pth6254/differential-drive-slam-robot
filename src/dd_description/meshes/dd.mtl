@@ -1,0 +1,139 @@
+newmtl shell
+Ka 0.930 0.470 0.040
+Kd 0.930 0.470 0.040
+Ks 0.35 0.35 0.35
+Ns 120
+d 1.0
+illum 2
+
+newmtl hull
+Ka 0.100 0.100 0.110
+Kd 0.100 0.100 0.110
+Ks 0.25 0.25 0.25
+Ns 60
+d 1.0
+illum 2
+
+newmtl deck
+Ka 0.060 0.060 0.070
+Kd 0.060 0.060 0.070
+Ks 0.40 0.40 0.40
+Ns 150
+d 1.0
+illum 2
+
+newmtl black
+Ka 0.020 0.020 0.020
+Kd 0.020 0.020 0.020
+Ks 0.10 0.10 0.10
+Ns 20
+d 1.0
+illum 2
+
+newmtl rubber
+Ka 0.030 0.030 0.030
+Kd 0.030 0.030 0.030
+Ks 0.05 0.05 0.05
+Ns 8
+d 1.0
+illum 2
+
+newmtl tire
+Ka 0.035 0.035 0.038
+Kd 0.035 0.035 0.038
+Ks 0.06 0.06 0.06
+Ns 10
+d 1.0
+illum 2
+
+newmtl alloy
+Ka 0.720 0.730 0.760
+Kd 0.720 0.730 0.760
+Ks 0.90 0.90 0.90
+Ns 250
+d 1.0
+illum 2
+
+newmtl metal
+Ka 0.550 0.560 0.580
+Kd 0.550 0.560 0.580
+Ks 0.80 0.80 0.80
+Ns 200
+d 1.0
+illum 2
+
+newmtl chrome
+Ka 0.800 0.810 0.840
+Kd 0.800 0.810 0.840
+Ks 1.00 1.00 1.00
+Ns 400
+d 1.0
+illum 2
+
+newmtl brass
+Ka 0.780 0.600 0.220
+Kd 0.780 0.600 0.220
+Ks 0.80 0.80 0.80
+Ns 200
+d 1.0
+illum 2
+
+newmtl glass
+Ka 0.020 0.030 0.050
+Kd 0.020 0.030 0.050
+Ks 1.00 1.00 1.00
+Ns 500
+d 1.0
+illum 2
+
+newmtl lidar_body
+Ka 0.130 0.130 0.150
+Kd 0.130 0.130 0.150
+Ks 0.40 0.40 0.40
+Ns 120
+d 1.0
+illum 2
+
+newmtl estop_red
+Ka 0.800 0.030 0.030
+Kd 0.800 0.030 0.030
+Ks 0.50 0.50 0.50
+Ns 120
+d 1.0
+illum 2
+
+newmtl estop_yel
+Ka 0.950 0.800 0.050
+Kd 0.950 0.800 0.050
+Ks 0.30 0.30 0.30
+Ns 80
+d 1.0
+illum 2
+
+newmtl light_white
+Ka 1.000 1.000 0.920
+Kd 1.000 1.000 0.920
+Ks 0.20 0.20 0.20
+Ns 50
+Ke 1.000 1.000 0.900
+d 1.0
+illum 2
+
+newmtl light_red
+Ka 0.900 0.050 0.030
+Kd 0.900 0.050 0.030
+Ks 0.20 0.20 0.20
+Ns 50
+Ke 0.900 0.050 0.030
+d 1.0
+illum 2
+
+newmtl light_green
+Ka 0.100 0.900 0.200
+Kd 0.100 0.900 0.200
+Ks 0.20 0.20 0.20
+Ns 50
+Ke 0.100 0.900 0.200
+d 1.0
+illum 2
+

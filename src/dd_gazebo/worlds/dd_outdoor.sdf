@@ -1,0 +1,492 @@
+<?xml version="1.0"?>
+<!-- dd_outdoor: 실외 오픈월드 (작은 마을 + 공원 + 숲 + 언덕)
+     이 파일은 tools/make_outdoor_world.py 가 만든다. 직접 고치지 말고 스크립트를 고쳐 다시 생성. -->
+<sdf version="1.9">
+  <world name="dd_outdoor">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <!-- 하늘, 그림자, 밝은 야외 주변광 -->
+    <scene>
+      <ambient>0.55 0.57 0.62 1</ambient>
+      <background>0.53 0.70 0.90 1</background>
+      <shadows>true</shadows>
+      <grid>false</grid>
+      <sky></sky>
+    </scene>
+
+    <!-- 오후의 해: 비스듬히 비춰 그림자가 길게 생긴다 -->
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 100 0 0 0</pose>
+      <diffuse>1.0 0.96 0.88 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <direction>-0.45 0.35 -0.82</direction>
+    </light>
+
+    <!-- 바닥: 충돌은 평면 하나, 보이는 것은 지형/도로 메시 -->
+    <model name="ground">
+      <static>true</static>
+      <link name="link">
+        <collision name="plane">
+          <geometry><plane><normal>0 0 1</normal><size>600 600</size></plane></geometry>
+        </collision>
+        <!-- 맵 경계: 보이지 않는 벽 (언덕이 시작되는 곳) -->
+        <collision name="wall_n"><pose>0 57.0 1 0 0 0</pose><geometry><box><size>126.0 0.5 2</size></box></geometry></collision>
+        <collision name="wall_s"><pose>0 -57.0 1 0 0 0</pose><geometry><box><size>126.0 0.5 2</size></box></geometry></collision>
+        <collision name="wall_e"><pose>63.0 0 1 0 0 0</pose><geometry><box><size>0.5 114.0 2</size></box></geometry></collision>
+        <collision name="wall_w"><pose>-63.0 0 1 0 0 0</pose><geometry><box><size>0.5 114.0 2</size></box></geometry></collision>
+        <visual name="terrain">
+          <geometry><mesh><uri>model://dd_terrain/meshes/terrain.obj</uri></mesh></geometry>
+          <material><diffuse>1 1 1 1</diffuse><specular>0.05 0.05 0.05 1</specular>
+            <pbr><metal><albedo_map>model://dd_terrain/materials/textures/grass.png</albedo_map>
+              <roughness>1.0</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+        <visual name="roads">
+          <geometry><mesh><uri>model://dd_terrain/meshes/roads.obj</uri></mesh></geometry>
+          <material><diffuse>1 1 1 1</diffuse><specular>0.05 0.05 0.05 1</specular>
+            <pbr><metal><albedo_map>model://dd_terrain/materials/textures/road.png</albedo_map>
+              <roughness>0.9</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+        <visual name="asphalt">
+          <geometry><mesh><uri>model://dd_terrain/meshes/asphalt.obj</uri></mesh></geometry>
+          <material><diffuse>1 1 1 1</diffuse><specular>0.05 0.05 0.05 1</specular>
+            <pbr><metal><albedo_map>model://dd_terrain/materials/textures/asphalt.png</albedo_map>
+              <roughness>0.9</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+        <visual name="pavers">
+          <geometry><mesh><uri>model://dd_terrain/meshes/pavers.obj</uri></mesh></geometry>
+          <material><diffuse>1 1 1 1</diffuse><specular>0.05 0.05 0.05 1</specular>
+            <pbr><metal><albedo_map>model://dd_terrain/materials/textures/pavers.png</albedo_map>
+              <roughness>0.8</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+        <visual name="dirt">
+          <geometry><mesh><uri>model://dd_terrain/meshes/dirt.obj</uri></mesh></geometry>
+          <material><diffuse>1 1 1 1</diffuse><specular>0.05 0.05 0.05 1</specular>
+            <pbr><metal><albedo_map>model://dd_terrain/materials/textures/dirt.png</albedo_map>
+              <roughness>1.0</roughness><metalness>0.0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+
+    <include><uri>model://house_1</uri><name>house_1_0</name><static>true</static><pose>-6 -14 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://house_2</uri><name>house_2_1</name><static>true</static><pose>12 -13 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://law_office</uri><name>law_office_2</name><static>true</static><pose>-29 -9 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://salon</uri><name>salon_3</name><static>true</static><pose>-38.5 -9 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://thrift_shop</uri><name>thrift_shop_4</name><static>true</static><pose>-47.5 -9 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://fast_food</uri><name>fast_food_5</name><static>true</static><pose>-34 -29 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://post_office</uri><name>post_office_6</name><static>true</static><pose>41 -24 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://house_3</uri><name>house_3_7</name><static>true</static><pose>-14 39 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://grocery_store</uri><name>grocery_store_8</name><static>true</static><pose>10 47 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://apartment</uri><name>apartment_9</name><static>true</static><pose>47 48 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://gas_station</uri><name>gas_station_10</name><static>true</static><pose>42 26 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://water_tower</uri><name>water_tower_11</name><static>true</static><pose>-52 42 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://fountain_large</uri><name>fountain_large_12</name><static>true</static><pose>2 15 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://playground</uri><name>playground_13</name><static>true</static><pose>-10 20 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_14</name><static>true</static><pose>-4.5 10.5 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_15</name><static>true</static><pose>8.5 10.5 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_16</name><static>true</static><pose>-4.5 19.5 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_17</name><static>true</static><pose>8.5 19.5 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_18</name><static>true</static><pose>-50 4.2 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_19</name><static>true</static><pose>-35 4.2 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_20</name><static>true</static><pose>-8 4.2 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_21</name><static>true</static><pose>12 4.2 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_22</name><static>true</static><pose>52 4.2 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_23</name><static>true</static><pose>-42 -4.2 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_24</name><static>true</static><pose>-26 -4.2 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_25</name><static>true</static><pose>2 -4.2 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_26</name><static>true</static><pose>20 -4.2 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_27</name><static>true</static><pose>30 -4.2 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_28</name><static>true</static><pose>-8 34.2 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://lamp_post</uri><name>lamp_post_29</name><static>true</static><pose>12 34.2 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://fire_hydrant</uri><name>fire_hydrant_30</name><static>true</static><pose>-15.5 -4.3 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://fire_hydrant</uri><name>fire_hydrant_31</name><static>true</static><pose>21 4.3 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://fire_hydrant</uri><name>fire_hydrant_32</name><static>true</static><pose>-24.5 26 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://mailbox</uri><name>mailbox_33</name><static>true</static><pose>2.5 -5 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://mailbox</uri><name>mailbox_34</name><static>true</static><pose>18 -5 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://mailbox</uri><name>mailbox_35</name><static>true</static><pose>-6 34.5 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://stop_sign</uri><name>stop_sign_36</name><static>true</static><pose>-16.2 -3.8 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://stop_sign</uri><name>stop_sign_37</name><static>true</static><pose>-23.8 3.8 0.0 0 0 3.1416</pose></include>
+    <include><uri>model://stop_sign</uri><name>stop_sign_38</name><static>true</static><pose>21.2 3.8 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://stop_sign</uri><name>stop_sign_39</name><static>true</static><pose>-16.2 26.2 0.0 0 0 -1.5708</pose></include>
+    <include><uri>model://dumpster</uri><name>dumpster_40</name><static>true</static><pose>52.5 -22 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://dumpster</uri><name>dumpster_41</name><static>true</static><pose>-44 -19 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://dumpster</uri><name>dumpster_42</name><static>true</static><pose>29 44 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://hatchback_blue</uri><name>hatchback_blue_43</name><static>true</static><pose>-9 -2.0 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://pickup</uri><name>pickup_44</name><static>true</static><pose>14 -1.9 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://hatchback_red</uri><name>hatchback_red_45</name><static>true</static><pose>-33 2.0 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://suv</uri><name>suv_46</name><static>true</static><pose>5 28.1 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://bus</uri><name>bus_47</name><static>true</static><pose>-18.4 14 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://hatchback</uri><name>hatchback_48</name><static>true</static><pose>35 -14 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://suv</uri><name>suv_49</name><static>true</static><pose>40 -14 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://hatchback_red</uri><name>hatchback_red_50</name><static>true</static><pose>47 -9.5 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://hatchback_blue</uri><name>hatchback_blue_51</name><static>true</static><pose>46.5 14 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://pickup</uri><name>pickup_52</name><static>true</static><pose>40.2 11 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://jersey_barrier</uri><name>jersey_barrier_53</name><static>true</static><pose>56 -2 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://jersey_barrier</uri><name>jersey_barrier_54</name><static>true</static><pose>56 2 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://construction_cone</uri><name>construction_cone_55</name><static>true</static><pose>50 -1.2 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://construction_cone</uri><name>construction_cone_56</name><static>true</static><pose>51.5 0.3 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://construction_cone</uri><name>construction_cone_57</name><static>true</static><pose>50 1.5 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://construction_barrel</uri><name>construction_barrel_58</name><static>true</static><pose>53.5 2.3 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://construction_barrel</uri><name>construction_barrel_59</name><static>true</static><pose>53.5 -2.3 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://jersey_barrier</uri><name>jersey_barrier_60</name><static>true</static><pose>-56 -2 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://jersey_barrier</uri><name>jersey_barrier_61</name><static>true</static><pose>-56 2 0.0 0 0 1.5708</pose></include>
+    <include><uri>model://construction_cone</uri><name>construction_cone_62</name><static>true</static><pose>-53.5 0 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://jersey_barrier</uri><name>jersey_barrier_63</name><static>true</static><pose>-20 -38.5 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://construction_barrel</uri><name>construction_barrel_64</name><static>true</static><pose>-22.3 -36.5 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://construction_barrel</uri><name>construction_barrel_65</name><static>true</static><pose>-17.7 -36.5 0.0 0 0 0.0000</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_66</name><static>true</static><pose>-12 8.5 0.0 0 0 2.6200</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_67</name><static>true</static><pose>15 8 0.0 0 0 4.1100</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_68</name><static>true</static><pose>16 23 0.0 0 0 5.1900</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_69</name><static>true</static><pose>-2 25 0.0 0 0 2.9100</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_70</name><static>true</static><pose>9 25.5 0.0 0 0 5.3500</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_71</name><static>true</static><pose>3 -27 0.0 0 0 5.1000</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_72</name><static>true</static><pose>22 -25 0.0 0 0 5.3400</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_73</name><static>true</static><pose>28 -10 0.0 0 0 2.0900</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_74</name><static>true</static><pose>-17 -22 0.0 0 0 2.9300</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_75</name><static>true</static><pose>-52 -24 0.0 0 0 1.0100</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_76</name><static>true</static><pose>-8 47 0.0 0 0 3.6700</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_77</name><static>true</static><pose>33 37 0.0 0 0 0.2700</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_78</name><static>true</static><pose>-30 35 0.0 0 0 2.9500</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_79</name><static>true</static><pose>57 -30 0.0 0 0 1.0300</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_80</name><static>true</static><pose>0 -42 0.0 0 0 3.0000</pose></include>
+    <include><uri>model://oak_tree</uri><name>oak_tree_81</name><static>true</static><pose>30 -40 0.0 0 0 1.1400</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_82</name><static>true</static><pose>-59.8 17.3 0.0 0 0 3.6600</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_83</name><static>true</static><pose>-59.5 27.5 0.0 0 0 1.0000</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_84</name><static>true</static><pose>-35.8 10.9 0.0 0 0 3.2500</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_85</name><static>true</static><pose>-47.1 35.5 0.0 0 0 6.0100</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_86</name><static>true</static><pose>-62.9 55.6 0.0 0 0 1.9700</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_87</name><static>true</static><pose>-30.0 35.4 0.0 0 0 4.8600</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_88</name><static>true</static><pose>-61.9 41.8 0.0 0 0 0.5700</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_89</name><static>true</static><pose>-38.6 53.4 0.0 0 0 3.9600</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_90</name><static>true</static><pose>-36.3 16.4 0.0 0 0 4.1300</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_91</name><static>true</static><pose>-37.7 47.6 0.0 0 0 4.7700</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_92</name><static>true</static><pose>-30.5 10.3 0.0 0 0 2.4800</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_93</name><static>true</static><pose>-45.3 12.6 0.0 0 0 1.8300</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_94</name><static>true</static><pose>-42.2 25.8 0.0 0 0 1.2400</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_95</name><static>true</static><pose>-35.2 34.5 0.0 0 0 1.2900</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_96</name><static>true</static><pose>-31.5 13.8 0.0 0 0 3.9200</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_97</name><static>true</static><pose>-33.9 46.1 0.0 0 0 2.3200</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_98</name><static>true</static><pose>-55.1 49.6 0.0 0 0 1.8600</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_99</name><static>true</static><pose>-44.8 49.2 0.0 0 0 4.4500</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_100</name><static>true</static><pose>-55.1 33.3 0.0 0 0 0.3300</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_101</name><static>true</static><pose>-37.8 24.2 0.0 0 0 4.2100</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_102</name><static>true</static><pose>-38.2 32.2 0.0 0 0 1.2500</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_103</name><static>true</static><pose>-45.2 32.9 0.0 0 0 2.4700</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_104</name><static>true</static><pose>-62.3 32.4 0.0 0 0 4.6600</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_105</name><static>true</static><pose>-48.6 24.8 0.0 0 0 2.4700</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_106</name><static>true</static><pose>-42.8 52.9 0.0 0 0 4.6700</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_107</name><static>true</static><pose>-28.0 48.8 0.0 0 0 5.1100</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_108</name><static>true</static><pose>-45.2 22.8 0.0 0 0 3.5900</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_109</name><static>true</static><pose>-41.5 10.4 0.0 0 0 2.4500</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_110</name><static>true</static><pose>-50.7 15.3 0.0 0 0 1.5300</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_111</name><static>true</static><pose>-26.0 12.5 0.0 0 0 5.5400</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_112</name><static>true</static><pose>-61.0 35.6 0.0 0 0 4.8200</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_113</name><static>true</static><pose>-62.7 8.3 0.0 0 0 5.3200</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_114</name><static>true</static><pose>-44.7 45.8 0.0 0 0 1.0100</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_115</name><static>true</static><pose>-63.0 22.7 0.0 0 0 4.3100</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_116</name><static>true</static><pose>-42.2 39.5 0.0 0 0 4.2900</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_117</name><static>true</static><pose>-38.2 37.0 0.0 0 0 3.0200</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_118</name><static>true</static><pose>-60.1 50.1 0.0 0 0 6.0500</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_119</name><static>true</static><pose>-58.0 11.0 0.0 0 0 2.5200</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_120</name><static>true</static><pose>-38.6 13.4 0.0 0 0 4.1500</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_121</name><static>true</static><pose>-33.0 27.6 0.0 0 0 3.5300</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_122</name><static>true</static><pose>-58.0 37.5 0.0 0 0 1.2600</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_123</name><static>true</static><pose>-46.9 53.0 0.0 0 0 0.9300</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_124</name><static>true</static><pose>-26.4 17.3 0.0 0 0 1.2500</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_125</name><static>true</static><pose>-40.8 30.2 0.0 0 0 1.3200</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_126</name><static>true</static><pose>-29.3 30.9 0.0 0 0 3.5300</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_127</name><static>true</static><pose>-28.7 52.3 0.0 0 0 4.1700</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_128</name><static>true</static><pose>-50.9 12.1 0.0 0 0 4.9900</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_129</name><static>true</static><pose>-48.8 31.5 0.0 0 0 4.6900</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_130</name><static>true</static><pose>-39.4 43.2 0.0 0 0 1.4400</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_131</name><static>true</static><pose>-56.1 56.7 0.0 0 0 4.3400</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_132</name><static>true</static><pose>-30.4 17.0 0.0 0 0 2.5100</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_133</name><static>true</static><pose>-58.6 54.1 0.0 0 0 5.9000</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_134</name><static>true</static><pose>-62.9 28.3 0.0 0 0 3.9500</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_135</name><static>true</static><pose>-29.6 41.5 0.0 0 0 2.0400</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_136</name><static>true</static><pose>-33.3 54.8 0.0 0 0 0.4500</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_137</name><static>true</static><pose>32.7 -50.6 0.0 0 0 3.9800</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_138</name><static>true</static><pose>32.8 -56.1 0.0 0 0 6.0200</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_139</name><static>true</static><pose>-10.5 -50.9 0.0 0 0 3.6900</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_140</name><static>true</static><pose>-37.2 -50.1 0.0 0 0 3.1800</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_141</name><static>true</static><pose>41.2 -54.7 0.0 0 0 0.7700</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_142</name><static>true</static><pose>-24.9 -55.5 0.0 0 0 4.9800</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_143</name><static>true</static><pose>-60.5 -56.3 0.0 0 0 4.9100</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_144</name><static>true</static><pose>46.3 -46.8 0.0 0 0 3.3300</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_145</name><static>true</static><pose>3.2 -44.3 0.0 0 0 0.5300</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_146</name><static>true</static><pose>-53.6 -49.3 0.0 0 0 3.9500</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_147</name><static>true</static><pose>30.6 -53.2 0.0 0 0 1.6700</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_148</name><static>true</static><pose>59.8 -45.4 0.0 0 0 0.9800</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_149</name><static>true</static><pose>-1.0 -49.5 0.0 0 0 3.7200</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_150</name><static>true</static><pose>22.5 -46.4 0.0 0 0 4.0500</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_151</name><static>true</static><pose>-55.7 -56.2 0.0 0 0 0.7300</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_152</name><static>true</static><pose>35.5 -52.2 0.0 0 0 2.8300</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_153</name><static>true</static><pose>-36.9 -56.4 0.0 0 0 5.3900</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_154</name><static>true</static><pose>-29.7 -47.4 0.0 0 0 2.4100</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_155</name><static>true</static><pose>9.2 -49.3 0.0 0 0 5.6600</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_156</name><static>true</static><pose>56.7 -56.3 0.0 0 0 0.2500</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_157</name><static>true</static><pose>-15.8 -46.6 0.0 0 0 3.5600</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_158</name><static>true</static><pose>-52.1 -46.5 0.0 0 0 1.9000</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_159</name><static>true</static><pose>-39.4 -46.7 0.0 0 0 0.8300</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_160</name><static>true</static><pose>11.2 -56.5 0.0 0 0 4.4400</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_161</name><static>true</static><pose>-62.7 -53.6 0.0 0 0 0.3100</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_162</name><static>true</static><pose>6.7 -45.2 0.0 0 0 1.7700</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_163</name><static>true</static><pose>18.7 -55.4 0.0 0 0 1.6500</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_164</name><static>true</static><pose>37.4 -44.3 0.0 0 0 3.3000</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_165</name><static>true</static><pose>-42.5 -55.6 0.0 0 0 0.3800</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_166</name><static>true</static><pose>55.6 -51.9 0.0 0 0 2.5100</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_167</name><static>true</static><pose>25.9 -46.8 0.0 0 0 2.0400</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_168</name><static>true</static><pose>29.5 -44.8 0.0 0 0 0.4300</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_169</name><static>true</static><pose>-12.4 -45.7 0.0 0 0 2.2000</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_170</name><static>true</static><pose>-44.6 -50.3 0.0 0 0 1.1300</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_171</name><static>true</static><pose>3.9 -53.7 0.0 0 0 2.3000</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_172</name><static>true</static><pose>-30.0 -56.1 0.0 0 0 1.1600</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_173</name><static>true</static><pose>-62.5 -46.7 0.0 0 0 0.2500</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_174</name><static>true</static><pose>58.7 -50.3 0.0 0 0 5.6400</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_175</name><static>true</static><pose>29.5 -56.6 0.0 0 0 0.4100</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_176</name><static>true</static><pose>-24.3 -47.3 0.0 0 0 4.9300</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_177</name><static>true</static><pose>61.8 28.1 0.0 0 0 5.3600</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_178</name><static>true</static><pose>62.9 1.1 0.0 0 0 2.7000</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_179</name><static>true</static><pose>61.9 -26.3 0.0 0 0 4.0700</pose></include>
+    <include><uri>model://pine_tree</uri><name>pine_tree_180</name><static>true</static><pose>58.6 16.3 0.0 0 0 5.2400</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_181</name><static>true</static><pose>58.3 21.7 0.0 0 0 4.3100</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_182</name><static>true</static><pose>58.7 12.2 0.0 0 0 6.0200</pose></include>
+    <include><uri>model://pine_tree_mid</uri><name>pine_tree_mid_183</name><static>true</static><pose>62.3 -2.9 0.0 0 0 1.4400</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_184</name><static>true</static><pose>61.0 -34.0 0.0 0 0 1.7900</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_185</name><static>true</static><pose>59.0 -10.9 0.0 0 0 0.1600</pose></include>
+    <include><uri>model://pine_tree_large</uri><name>pine_tree_large_186</name><static>true</static><pose>62.4 -10.1 0.0 0 0 0.7600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_187</name><static>true</static><pose>66.7 -78.9 3.7 0 0 4.9600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_188</name><static>true</static><pose>-78.0 150.5 20.06 0 0 0.1100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_189</name><static>true</static><pose>144.1 -68.2 12.43 0 0 0.9500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_190</name><static>true</static><pose>-25.4 -117.8 27.5 0 0 1.7100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_191</name><static>true</static><pose>-20.3 95.2 5.01 0 0 5.9400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_192</name><static>true</static><pose>3.0 -67.6 1.0 0 0 0.5600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_193</name><static>true</static><pose>-158.7 -145.0 24.32 0 0 3.1100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_194</name><static>true</static><pose>39.9 -102.3 12.49 0 0 0.8800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_195</name><static>true</static><pose>65.0 87.9 4.7 0 0 1.7000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_196</name><static>true</static><pose>-140.5 44.9 5.5 0 0 5.4700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_197</name><static>true</static><pose>-93.5 57.7 2.68 0 0 5.9200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_198</name><static>true</static><pose>107.0 -43.1 14.0 0 0 2.1000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_199</name><static>true</static><pose>117.6 118.8 13.73 0 0 1.0300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_200</name><static>true</static><pose>52.1 148.9 15.19 0 0 5.8700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_201</name><static>true</static><pose>96.2 118.0 12.76 0 0 5.5400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_202</name><static>true</static><pose>-98.6 59.2 2.88 0 0 3.9100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_203</name><static>true</static><pose>-85.6 31.0 2.4 0 0 5.8000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_204</name><static>true</static><pose>-171.3 -80.3 23.62 0 0 3.1100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_205</name><static>true</static><pose>133.8 -159.4 13.25 0 0 4.4400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_206</name><static>true</static><pose>-175.6 60.7 10.0 0 0 2.3800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_207</name><static>true</static><pose>-198.4 -152.5 23.33 0 0 1.3000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_208</name><static>true</static><pose>-101.2 -83.2 9.96 0 0 1.9300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_209</name><static>true</static><pose>-79.6 -52.2 1.5 0 0 2.3900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_210</name><static>true</static><pose>68.9 179.8 20.23 0 0 5.3300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_211</name><static>true</static><pose>150.4 89.0 18.34 0 0 2.8100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_212</name><static>true</static><pose>102.9 21.6 10.67 0 0 4.8000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_213</name><static>true</static><pose>-35.9 -111.8 25.86 0 0 0.6500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_214</name><static>true</static><pose>-145.3 -64.4 19.08 0 0 2.8900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_215</name><static>true</static><pose>-64.4 154.9 19.29 0 0 6.2600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_216</name><static>true</static><pose>-167.8 133.4 13.13 0 0 4.6700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_217</name><static>true</static><pose>92.9 59.1 5.53 0 0 0.3900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_218</name><static>true</static><pose>192.2 173.9 17.01 0 0 3.7900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_219</name><static>true</static><pose>-5.1 101.7 7.53 0 0 4.1400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_220</name><static>true</static><pose>-149.7 74.4 10.34 0 0 2.1200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_221</name><static>true</static><pose>47.7 73.6 0.97 0 0 2.5800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_222</name><static>true</static><pose>101.7 64.2 7.21 0 0 4.9000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_223</name><static>true</static><pose>159.4 -135.8 17.55 0 0 1.9600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_224</name><static>true</static><pose>153.8 21.0 19.02 0 0 5.5000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_225</name><static>true</static><pose>27.5 -128.3 27.51 0 0 4.6100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_226</name><static>true</static><pose>16.2 75.7 1.1 0 0 2.0100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_227</name><static>true</static><pose>-28.2 -122.1 28.61 0 0 1.5500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_228</name><static>true</static><pose>110.7 117.4 12.8 0 0 4.7600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_229</name><static>true</static><pose>-179.0 -192.1 22.82 0 0 1.9900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_230</name><static>true</static><pose>-128.0 -170.0 25.9 0 0 1.7000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_231</name><static>true</static><pose>-4.2 73.5 0.4 0 0 3.9000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_232</name><static>true</static><pose>-69.6 -89.9 8.2 0 0 0.5400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_233</name><static>true</static><pose>181.2 101.9 15.93 0 0 1.0800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_234</name><static>true</static><pose>135.2 -88.6 14.59 0 0 6.1700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_235</name><static>true</static><pose>94.6 184.1 21.96 0 0 1.5900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_236</name><static>true</static><pose>-77.6 -169.3 26.82 0 0 3.7400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_237</name><static>true</static><pose>-165.8 115.8 14.01 0 0 3.2500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_238</name><static>true</static><pose>109.2 -6.0 14.36 0 0 5.9300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_239</name><static>true</static><pose>-121.9 -123.6 21.34 0 0 4.2100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_240</name><static>true</static><pose>144.4 -147.0 16.04 0 0 3.0300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_241</name><static>true</static><pose>74.0 124.5 12.86 0 0 2.6800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_242</name><static>true</static><pose>-19.1 -78.2 4.51 0 0 3.3900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_243</name><static>true</static><pose>-33.7 108.5 9.19 0 0 3.7800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_244</name><static>true</static><pose>112.7 -64.3 14.87 0 0 0.0100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_245</name><static>true</static><pose>165.5 100.8 15.3 0 0 1.9200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_246</name><static>true</static><pose>188.8 -104.6 15.18 0 0 0.1900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_247</name><static>true</static><pose>41.6 -67.7 0.87 0 0 1.5900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_248</name><static>true</static><pose>60.6 -82.9 5.02 0 0 3.6100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_249</name><static>true</static><pose>67.5 -140.6 16.04 0 0 1.5000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_250</name><static>true</static><pose>-20.6 72.5 0.49 0 0 5.8100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_251</name><static>true</static><pose>-86.6 -16.7 2.47 0 0 5.7700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_252</name><static>true</static><pose>-154.3 -13.6 17.64 0 0 5.2100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_253</name><static>true</static><pose>-192.3 -3.8 22.39 0 0 0.8300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_254</name><static>true</static><pose>-28.2 86.3 3.4 0 0 1.4600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_255</name><static>true</static><pose>-81.2 124.5 11.25 0 0 1.6600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_256</name><static>true</static><pose>-161.4 -99.4 23.8 0 0 1.8700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_257</name><static>true</static><pose>121.8 -83.8 17.9 0 0 5.4500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_258</name><static>true</static><pose>-192.7 5.5 23.65 0 0 0.0800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_259</name><static>true</static><pose>155.9 -141.4 16.96 0 0 4.7800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_260</name><static>true</static><pose>65.2 147.3 14.19 0 0 4.3900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_261</name><static>true</static><pose>-101.9 -19.3 6.85 0 0 1.3900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_262</name><static>true</static><pose>79.3 -64.1 2.17 0 0 2.2200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_263</name><static>true</static><pose>78.1 174.5 20.55 0 0 3.8900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_264</name><static>true</static><pose>122.7 73.6 12.0 0 0 2.1500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_265</name><static>true</static><pose>-101.5 -87.3 11.81 0 0 2.0700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_266</name><static>true</static><pose>113.7 198.4 23.93 0 0 2.5500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_267</name><static>true</static><pose>-31.5 74.7 0.84 0 0 4.7300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_268</name><static>true</static><pose>77.2 -3.1 1.89 0 0 3.0100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_269</name><static>true</static><pose>172.9 61.6 15.85 0 0 3.3900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_270</name><static>true</static><pose>161.4 -189.6 23.72 0 0 5.1500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_271</name><static>true</static><pose>37.2 100.4 6.47 0 0 3.5400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_272</name><static>true</static><pose>140.3 17.0 17.95 0 0 0.0200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_273</name><static>true</static><pose>104.4 -54.1 13.36 0 0 1.6200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_274</name><static>true</static><pose>168.9 -8.1 15.78 0 0 1.1300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_275</name><static>true</static><pose>-70.4 74.5 1.17 0 0 2.8800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_276</name><static>true</static><pose>-113.2 1.9 8.01 0 0 5.5600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_277</name><static>true</static><pose>28.2 -131.3 29.38 0 0 3.4100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_278</name><static>true</static><pose>-97.3 22.8 4.3 0 0 3.4700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_279</name><static>true</static><pose>-174.2 -81.0 23.3 0 0 5.4700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_280</name><static>true</static><pose>-149.5 -159.1 21.46 0 0 5.2600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_281</name><static>true</static><pose>-120.3 187.2 19.89 0 0 2.8700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_282</name><static>true</static><pose>-147.5 -127.5 24.62 0 0 3.5200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_283</name><static>true</static><pose>44.2 -74.2 2.84 0 0 0.6400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_284</name><static>true</static><pose>-11.7 -105.3 22.16 0 0 1.9100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_285</name><static>true</static><pose>151.9 -168.3 16.6 0 0 0.5400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_286</name><static>true</static><pose>-78.8 -30.8 1.71 0 0 5.2700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_287</name><static>true</static><pose>-110.9 -143.8 30.04 0 0 6.0200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_288</name><static>true</static><pose>-164.1 133.7 12.78 0 0 4.3600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_289</name><static>true</static><pose>132.3 -15.1 18.55 0 0 6.1300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_290</name><static>true</static><pose>52.9 -124.2 17.45 0 0 2.5300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_291</name><static>true</static><pose>141.7 -40.9 13.99 0 0 2.7500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_292</name><static>true</static><pose>-112.9 35.3 6.9 0 0 2.2800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_293</name><static>true</static><pose>67.6 -147.4 18.43 0 0 1.5300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_294</name><static>true</static><pose>15.9 132.4 14.27 0 0 0.4800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_295</name><static>true</static><pose>-118.0 -161.3 26.76 0 0 0.2900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_296</name><static>true</static><pose>-185.8 164.9 18.0 0 0 5.0800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_297</name><static>true</static><pose>-186.1 180.0 20.51 0 0 1.0000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_298</name><static>true</static><pose>-19.0 -130.4 30.78 0 0 2.2900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_299</name><static>true</static><pose>-34.5 -127.8 31.1 0 0 0.8700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_300</name><static>true</static><pose>-127.5 93.5 10.09 0 0 3.2000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_301</name><static>true</static><pose>77.5 -152.5 19.03 0 0 4.7700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_302</name><static>true</static><pose>80.9 43.0 1.94 0 0 3.9900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_303</name><static>true</static><pose>-113.8 -21.3 10.85 0 0 5.5300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_304</name><static>true</static><pose>-110.8 55.1 5.33 0 0 2.9900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_305</name><static>true</static><pose>70.4 -15.8 0.19 0 0 1.0800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_306</name><static>true</static><pose>-150.7 18.2 12.52 0 0 3.2900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_307</name><static>true</static><pose>-189.0 -59.8 25.73 0 0 2.0000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_308</name><static>true</static><pose>-151.0 -37.4 19.54 0 0 0.9100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_309</name><static>true</static><pose>146.5 -152.7 14.62 0 0 2.1100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_310</name><static>true</static><pose>-41.4 -152.7 30.93 0 0 4.4200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_311</name><static>true</static><pose>115.7 -92.8 15.05 0 0 5.7900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_312</name><static>true</static><pose>80.7 -171.2 21.04 0 0 5.5800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_313</name><static>true</static><pose>-80.9 46.2 0.83 0 0 3.2600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_314</name><static>true</static><pose>-82.0 -20.6 1.55 0 0 0.2400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_315</name><static>true</static><pose>-115.6 -163.7 27.08 0 0 5.6700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_316</name><static>true</static><pose>190.9 -69.6 18.36 0 0 1.0000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_317</name><static>true</static><pose>-94.0 -97.9 14.24 0 0 1.3600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_318</name><static>true</static><pose>-111.8 -82.9 13.55 0 0 1.6500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_319</name><static>true</static><pose>-31.0 -173.2 32.28 0 0 2.7300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_320</name><static>true</static><pose>-96.5 -39.5 5.2 0 0 5.4200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_321</name><static>true</static><pose>21.5 184.4 14.4 0 0 5.7200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_322</name><static>true</static><pose>-81.1 0.8 0.86 0 0 2.0200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_323</name><static>true</static><pose>-75.0 -110.4 23.45 0 0 2.0600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_324</name><static>true</static><pose>8.6 -179.4 33.25 0 0 5.5200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_325</name><static>true</static><pose>70.8 66.4 0.53 0 0 2.6500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_326</name><static>true</static><pose>90.5 -127.8 10.1 0 0 5.7600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_327</name><static>true</static><pose>38.5 -130.7 24.23 0 0 2.7100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_328</name><static>true</static><pose>50.0 84.7 4.04 0 0 4.6700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_329</name><static>true</static><pose>60.0 151.8 14.61 0 0 2.2700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_330</name><static>true</static><pose>-101.7 -82.1 11.0 0 0 4.4300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_331</name><static>true</static><pose>-188.8 98.5 15.42 0 0 0.9200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_332</name><static>true</static><pose>-24.8 -167.8 32.86 0 0 6.1200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_333</name><static>true</static><pose>-2.7 104.8 7.49 0 0 2.3000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_334</name><static>true</static><pose>-92.7 -31.2 4.21 0 0 1.6800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_335</name><static>true</static><pose>110.9 -106.3 15.45 0 0 2.3000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_336</name><static>true</static><pose>-150.0 -80.8 20.04 0 0 5.0000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_337</name><static>true</static><pose>-40.4 -169.4 32.25 0 0 4.2800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_338</name><static>true</static><pose>-66.0 71.7 0.81 0 0 2.5600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_339</name><static>true</static><pose>-2.8 -143.1 34.97 0 0 0.1300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_340</name><static>true</static><pose>-138.3 97.2 13.11 0 0 2.8500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_341</name><static>true</static><pose>-191.2 45.8 14.63 0 0 0.2400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_342</name><static>true</static><pose>-159.6 -75.7 21.53 0 0 2.0700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_343</name><static>true</static><pose>-55.4 -67.8 0.58 0 0 4.2500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_344</name><static>true</static><pose>-146.3 21.5 10.67 0 0 4.0400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_345</name><static>true</static><pose>77.3 63.6 1.12 0 0 1.7200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_346</name><static>true</static><pose>-36.6 72.1 0.49 0 0 3.6200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_347</name><static>true</static><pose>-164.1 -83.6 23.74 0 0 0.4400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_348</name><static>true</static><pose>50.4 -79.4 4.34 0 0 2.3300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_349</name><static>true</static><pose>-35.9 -89.3 11.48 0 0 1.3000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_350</name><static>true</static><pose>-123.9 124.7 7.57 0 0 1.8800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_351</name><static>true</static><pose>-171.8 -169.5 21.93 0 0 1.0300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_352</name><static>true</static><pose>-130.4 -160.5 25.1 0 0 5.8900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_353</name><static>true</static><pose>-75.9 -26.8 0.62 0 0 4.1900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_354</name><static>true</static><pose>-105.5 -87.8 12.59 0 0 4.0200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_355</name><static>true</static><pose>179.3 58.4 13.0 0 0 1.4500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_356</name><static>true</static><pose>-48.0 -199.2 28.66 0 0 1.4900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_357</name><static>true</static><pose>-121.1 -92.5 16.95 0 0 1.7700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_358</name><static>true</static><pose>-42.7 77.3 0.94 0 0 1.3300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_359</name><static>true</static><pose>44.0 72.2 1.02 0 0 1.7100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_360</name><static>true</static><pose>40.0 -70.3 1.42 0 0 4.3000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_361</name><static>true</static><pose>149.1 -71.7 11.48 0 0 4.1500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_362</name><static>true</static><pose>-89.6 48.3 2.38 0 0 5.7700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_363</name><static>true</static><pose>-31.5 77.1 1.17 0 0 1.9800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_364</name><static>true</static><pose>103.3 14.0 10.63 0 0 0.2800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_365</name><static>true</static><pose>-74.4 11.8 0.28 0 0 4.6400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_366</name><static>true</static><pose>-53.4 84.8 2.58 0 0 2.8000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_367</name><static>true</static><pose>85.2 81.4 6.19 0 0 2.9000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_368</name><static>true</static><pose>-26.1 168.3 14.32 0 0 0.5900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_369</name><static>true</static><pose>84.6 -193.5 18.36 0 0 4.9900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_370</name><static>true</static><pose>20.7 -89.6 10.25 0 0 4.3500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_371</name><static>true</static><pose>-122.8 -58.9 13.89 0 0 1.8600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_372</name><static>true</static><pose>199.3 71.6 13.85 0 0 3.0700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_373</name><static>true</static><pose>70.0 101.7 9.05 0 0 5.9700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_374</name><static>true</static><pose>-44.5 65.3 -0.03 0 0 0.2300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_375</name><static>true</static><pose>70.5 -179.7 22.03 0 0 6.1800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_376</name><static>true</static><pose>-164.2 147.0 16.96 0 0 3.8100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_377</name><static>true</static><pose>-1.4 74.1 0.73 0 0 0.2900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_378</name><static>true</static><pose>-6.7 117.4 12.42 0 0 0.7200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_379</name><static>true</static><pose>35.6 85.5 3.19 0 0 0.3500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_380</name><static>true</static><pose>-22.8 78.7 0.81 0 0 5.2700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_381</name><static>true</static><pose>-106.7 69.1 3.17 0 0 0.6700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_382</name><static>true</static><pose>-73.3 -13.2 0.05 0 0 3.0900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_383</name><static>true</static><pose>86.4 -43.4 5.26 0 0 3.7900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_384</name><static>true</static><pose>-7.8 87.3 2.84 0 0 1.6600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_385</name><static>true</static><pose>86.1 -111.5 11.68 0 0 4.1700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_386</name><static>true</static><pose>28.5 82.8 2.25 0 0 2.3600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_387</name><static>true</static><pose>59.5 -89.2 7.33 0 0 2.6700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_388</name><static>true</static><pose>-160.2 66.5 9.87 0 0 2.0600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_389</name><static>true</static><pose>-92.2 9.0 4.08 0 0 4.9500</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_390</name><static>true</static><pose>150.6 -72.6 11.48 0 0 1.5100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_391</name><static>true</static><pose>109.2 -45.1 14.86 0 0 3.5600</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_392</name><static>true</static><pose>-29.5 -178.0 33.33 0 0 6.2300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_393</name><static>true</static><pose>-112.1 -34.6 8.4 0 0 5.0000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_394</name><static>true</static><pose>-64.1 -133.6 32.52 0 0 3.6700</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_395</name><static>true</static><pose>-24.6 -80.5 5.43 0 0 2.1800</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_396</name><static>true</static><pose>71.2 -62.4 0.18 0 0 0.4200</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_397</name><static>true</static><pose>-65.2 -137.3 31.47 0 0 0.0400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_398</name><static>true</static><pose>-135.3 -101.7 21.73 0 0 1.2900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_399</name><static>true</static><pose>72.7 64.0 0.5 0 0 4.5400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_400</name><static>true</static><pose>127.6 95.1 13.3 0 0 3.3000</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_401</name><static>true</static><pose>-55.3 127.2 13.72 0 0 1.3100</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_402</name><static>true</static><pose>-72.9 63.2 0.11 0 0 1.3900</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_403</name><static>true</static><pose>-57.5 -84.2 6.35 0 0 0.2400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_404</name><static>true</static><pose>25.8 78.7 1.49 0 0 0.1300</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_405</name><static>true</static><pose>3.8 -193.8 31.63 0 0 5.6400</pose></include>
+    <include><uri>model://pine_tree_far</uri><name>pine_tree_far_406</name><static>true</static><pose>-72.8 -124.6 31.38 0 0 2.0800</pose></include>
+
+  </world>
+</sdf>

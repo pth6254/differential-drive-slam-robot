@@ -1,0 +1,36 @@
+# 실습 5: 정밀 주차 설정 (parking_controller)
+parking_controller:
+  ros__parameters:
+    use_sim_time: true
+    track: expert              # expert: 옆면 평행 주차 / beginner: 정면 근접 정지
+
+    target_gap: 0.15           # 목표 간격 [m]: 로봇 옆면(expert) 또는 앞면(beginner) ~ 테이블 면
+    half_width: 0.20           # 로봇 중심 ~ 옆면 (바퀴 바깥, dd.urdf 바퀴 간격 0.35 + 폭 0.05)
+    half_length: 0.27          # 로봇 중심 ~ 앞면 (범퍼)
+
+    # 게인 (가이드 5.2 '게인 튜닝 시작값')
+    k_theta: 0.8               # 진동하면 내리고, 느리면 올린다
+    k_d: 0.3                   # 테이블에 박으면 내린다
+    v_max: 0.06                # 정밀 구간에서는 절대 빠르게 하지 말 것
+    w_max: 0.6
+
+    # 완료 판정 (가이드 5.6): 세 조건을 done_hold 초 동안 연속 만족
+    done_dist: 0.02            # |간격 오차| < 2 cm
+    done_yaw_deg: 2.0          # |각도 오차| < 2°
+    done_hold: 1.5
+
+    body_half_length: 0.28     # 충돌 모양 (dd.urdf): 중심 ~ 앞 끝(라이다 포함)
+    body_rear_length: 0.25     #   중심 ~ 뒤 끝
+    body_half_width: 0.16      #   몸체 반폭 (바퀴는 x ±0.08, y ±half_width)
+    hard_stop: 0.02            # 몸체 ~ 장애물이 2 cm 미만이면 정지 (앞이면 살짝 후진)
+    rotate_clearance: 0.03     # 90° 회전할 때 모서리 ~ 면 최소 여유 (모서리 반경 0.32 m)
+    max_time: 40.0             # 주차기 자체 제한 시간 [s]
+    undock_distance: 0.45      # /park/undock: 로봇 중심 ~ 테이블 면이 이만큼 될 때까지 후진 (standby 거리)
+    maneuver_angle_deg: 15.0   # 거리 보정 시 테이블 쪽으로 트는 각도 (가이드: 15~20°)
+    maneuver_min: 0.03         # 한 번에 움직이는 거리 [m]
+    maneuver_max: 0.12
+    max_maneuvers: 8
+
+    quiet_time: 0.6            # Nav2 의 /cmd_vel 이 이만큼 조용해진 뒤 시작 [s]
+    quiet_timeout: 6.0
+    log_file: ~/.ros/dd_parking_log.csv   # 결과 기록 (정량 검증용)

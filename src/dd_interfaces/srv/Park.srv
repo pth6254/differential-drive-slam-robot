@@ -1,0 +1,9 @@
+# 실습 5: 정밀 주차 시작 (/park/start). 주차가 끝나면(성공/실패/취소) 응답이 온다.
+# 호출하는 쪽은 call_async() 로 부르고 기다리지 않는다 (미션 노드가 parking_timeout 으로 감시).
+int32 table_id          # 로그용 테이블 번호
+---
+bool success
+float32 final_distance  # 로봇 옆면(또는 앞면) ~ 테이블 면 간격 [m]
+float32 final_theta_deg # 테이블 면과의 각도 오차 [deg]
+float32 elapsed_sec
+string message
