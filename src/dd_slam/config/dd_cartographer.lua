@@ -53,7 +53,10 @@ TRAJECTORY_BUILDER_2D.use_imu_data = true
 
 -- ===== 스캔 매칭 =====
 -- 전수 탐색 매칭은 끈다. 특징(벽)이 드문 긴 도로에서 스캔만으로 맞추면 위치가 미끄러진다.
--- IMU + 오도메트리 예측이 좋으므로, 그 예측에서 크게 벗어나지 않게 가중치를 높인다 (기본 10 / 40).
+-- 대신 IMU + 오도메트리 예측에서 출발해 Ceres 매칭으로 다듬는다.
+--   translation_weight: Cartographer 기본값(10). 40 으로 올리면 실내에서 오도메트리 오차를
+--                       그대로 따라간다 (three_tables 주행 시험: 위치 오차 0.16 m -> 10 일 때 0.04 m).
+--   rotation_weight   : 회전 예측은 IMU 라 믿을 만하므로 기본값(40)보다 높게.
 TRAJECTORY_BUILDER_2D.use_online_correlative_scan_matching = false
 TRAJECTORY_BUILDER_2D.ceres_scan_matcher.translation_weight = 10.
 TRAJECTORY_BUILDER_2D.ceres_scan_matcher.rotation_weight = 60.
