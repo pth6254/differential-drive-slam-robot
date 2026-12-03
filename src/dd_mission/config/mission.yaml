@@ -1,4 +1,5 @@
 # 실습 2~5: 시퀀스 미션 설정 (three_tables world / 지도)
+# 실외 world (dd_outdoor) 는 이 파일 위에 mission_outdoor.yaml 을 덮어쓴다 (mission.launch.py 의 world:= 인자).
 #
 # 가이드 예시는 table_poses 를 '리스트의 리스트'로 적었지만, ROS 2 파라미터는 중첩 리스트를
 # 지원하지 않는다. 그래서 테이블마다 파라미터를 하나씩 둔다 (table_1, table_2, ...).
@@ -10,6 +11,7 @@
 mission_action_client:
   ros__parameters:
     use_sim_time: true
+    world: "three_tables"           # 이 좌표가 맞춰진 world (UI 에 표시)
     autostart: false                # true: 노드가 뜨면 바로 시작. false: UI 의 START 를 기다림 (실습 3)
     exit_when_done: false           # true: DONE/ERROR 가 되면 노드 종료 (UI 없이 시험할 때)
     stop_duration: 0.5              # CANCEL 뒤 /cmd_vel 0 을 계속 보내는 시간 [s]

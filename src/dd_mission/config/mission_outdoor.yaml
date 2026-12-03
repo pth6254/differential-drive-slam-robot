@@ -1,0 +1,26 @@
+# 실외 world (dd_outdoor) 용 미션 설정. mission.yaml 위에 덮어쓴다 (여기 없는 값은 mission.yaml 그대로).
+#
+#   ros2 launch dd_bringup bringup.launch.py nav:=nav2 teleop:=false     # 실외 world + SLAM + Nav2
+#   ros2 launch dd_mission mission.launch.py                             # world:=dd_outdoor 가 기본
+#
+# 실외는 저장 지도 없이 SLAM(Cartographer) 을 켠 채로 주행한다. map 원점 = 스폰 위치 = Home (0, 0) 이라
+# world 좌표를 그대로 쓴다. 테이블은 dd_gazebo/tools/make_outdoor_world.py 의 TABLES 와 같아야 한다.
+#
+# Main St 는 y -3 ~ 3 (폭 6 m). 테이블은 길가에 있고 주차 면이 도로 쪽을 본다.
+#   Table 1 ( 4.0,  2.7) 주차 면 y =  2.4 -> standby ( 4.0,  1.95), 로봇은 북쪽(+y)을 봄
+#   Table 2 (-4.0,  2.7) 주차 면 y =  2.4 -> standby (-4.0,  1.95)
+#   Table 3 ( 0.0, -2.7) 주차 면 y = -2.4 -> standby ( 0.0, -1.95), 로봇은 남쪽(-y)을 봄
+mission_action_client:
+  ros__parameters:
+    world: "dd_outdoor"
+
+    home_pose: [0.0, 0.0, 0.0]
+    table_1: [4.0, 2.7, 90.0]
+    table_2: [-4.0, 2.7, 90.0]
+    table_3: [0.0, -2.7, -90.0]
+
+    # 실외 world 는 모델이 많아 시뮬레이션이 실시간보다 느리게 돌 수 있다. 아래 제한은 실제 시간(wall clock)
+    # 기준이라 실내보다 넉넉하게 둔다. 테이블 사이 거리도 실내의 두 배쯤이다.
+    parking_timeout: 60.0
+    undock_timeout: 30.0
+    home_timeout: 150.0

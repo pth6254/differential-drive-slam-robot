@@ -80,6 +80,7 @@ class MissionActionClient(Node):
         super().__init__('mission_action_client')
         # ---------------- 파라미터 ----------------
         P = self.declare_parameter
+        P('world', '')              # 이 설정이 맞춰진 world 이름 (UI 표시용)
         P('autostart', False)       # true: 노드가 뜨면 바로 시작 (UI 없이 시험할 때)
         P('exit_when_done', False)  # true: DONE/ERROR 가 되면 노드 종료
         P('stop_duration', 0.5)     # CANCEL 뒤 /cmd_vel 0 을 보내는 시간 [s]
@@ -103,6 +104,7 @@ class MissionActionClient(Node):
         P('stop_burst', 5)            # failsafe 때 /cmd_vel 0 을 보내는 횟수 (10 Hz)
         p = lambda n: self.get_parameter(n).value
 
+        self.world = p('world')
         self.sequence = [int(t) for t in p('sequence')]
         hx, hy, hyaw = p('home_pose')
         self.home = (hx, hy, math.radians(hyaw))
@@ -204,6 +206,7 @@ class MissionActionClient(Node):
             elapsed = (self.mission_end or time.monotonic()) - self.mission_start
         msg = {
             'state': self.state,
+            'world': self.world,
             'table': table,
             'seq_index': self.seq_index,
             'sequence': self.sequence,

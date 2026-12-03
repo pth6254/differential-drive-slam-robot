@@ -42,6 +42,10 @@ STATE_STYLE = {   # 상태 -> (표시 이름, 배경색)
     'DONE': ('완료 (DONE)', '#43a047'),
     'ERROR': ('실패 (ERROR)', '#e53935'),
 }
+WORLD_NAME = {   # 미션 설정의 world -> 화면 표시
+    'dd_outdoor': 'dd_outdoor  (실외 마을, Main St 길가 테이블)',
+    'three_tables': 'three_tables  (실내, 테이블 3개가 있는 방)',
+}
 STALE_SEC = 1.5      # 이 시간 동안 상태가 안 오면 '연결 끊김'
 
 
@@ -111,7 +115,7 @@ class MissionWindow(QWidget):
 
         grid = QGridLayout()
         self.val = {}
-        rows = [('table', '현재 테이블'), ('progress', '진행'), ('elapsed', '경과 시간'),
+        rows = [('world', 'World'), ('table', '현재 테이블'), ('progress', '진행'), ('elapsed', '경과 시간'),
                 ('dist', '남은 거리'), ('pose', '현재 위치 (map)'), ('parking', '주차 (간격, θ)'),
                 ('parks', '주차 결과'),
                 ('message', '메시지')]
@@ -193,6 +197,9 @@ class MissionWindow(QWidget):
         self.badge.setStyleSheet(f'background:{color}; color:white; border-radius:8px;')
 
         seq = st.get('sequence') or []
+        world = st.get('world') or ''
+        self.val['world'].setText(WORLD_NAME.get(world, world) or '-')
+        self.setWindowTitle(f'dd 테이블 미션 - {world}' if world else 'dd 테이블 미션')
         self.val['table'].setText(f'Table {st["table"]}' if st.get('table') else '-')
         done = min(st.get('seq_index', 0), len(seq))
         self.val['progress'].setText(

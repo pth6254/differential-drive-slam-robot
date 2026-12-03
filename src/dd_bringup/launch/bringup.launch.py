@@ -2,11 +2,11 @@
 
 world 이름을 보고 실내/실외 설정을 자동으로 고른다.
 
-    ros2 launch dd_bringup bringup.launch.py                         # 실내 (dd_world)
+    ros2 launch dd_bringup bringup.launch.py                         # 실외 마을 (dd_outdoor, 기본)
+    ros2 launch dd_bringup bringup.launch.py world:=dd_world.sdf     # 실내
     ros2 launch dd_bringup bringup.launch.py world:=dd_maze.sdf      # 실내 (미로)
-    ros2 launch dd_bringup bringup.launch.py world:=dd_outdoor.sdf   # 실외 (자동으로 실외 설정)
 
-직접 준 인자는 자동 설정보다 우선한다. 예) world:=dd_outdoor.sdf follow:=false
+직접 준 인자는 자동 설정보다 우선한다. 예) follow:=false
 
 자동주행(go-to-goal) 노드도 함께 띄울 수 있다. 목표는 RViz 의 '2D Goal Pose' 버튼으로 찍는다.
     nav:=topic   : /goal_pose 토픽을 직접 받아 이동 (go_to_goal_topic)
@@ -177,8 +177,8 @@ def launch_setup(context):
 def generate_launch_description():
     auto = '(비우면 world 에 맞게 자동)'
     return LaunchDescription([
-        DeclareLaunchArgument('world', default_value='dd_world.sdf',
-                              description='dd_world.sdf / dd_maze.sdf / dd_outdoor.sdf 또는 전체 경로'),
+        DeclareLaunchArgument('world', default_value='dd_outdoor.sdf',
+                              description='dd_outdoor.sdf / dd_world.sdf / dd_maze.sdf / three_tables.sdf 또는 전체 경로'),
         DeclareLaunchArgument('x', default_value='0.0'),
         DeclareLaunchArgument('y', default_value='0.0'),
         DeclareLaunchArgument('yaw', default_value='0.0'),

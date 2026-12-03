@@ -6,12 +6,17 @@
 마을 배치를 바꾸고 싶으면 아래 OBJECTS / 나무 목록의 좌표만 고치고 다시 실행하면 된다.
 좌표: x=동(+)/서(-), y=북(+)/남(-), 단위 m. 건물은 yaw=0 일 때 정면이 남쪽(-y)을 본다.
 도로와 바닥(잔디/아스팔트)은 make_outdoor_assets.py 가 만든다.
+
+미션용 테이블 3개와 Home 표시도 넣는다 (TABLES). 좌표를 바꾸면 dd_mission/config/mission_outdoor.yaml 의
+table_N 도 같이 바꿔야 한다. 테이블 모양은 three_tables world 와 같다 (make_three_tables_world.py).
 """
 import math
 import os
 import sys
 
 import numpy as np
+
+from make_three_tables_world import home_marker, table_model
 
 PI = math.pi
 N, S, E, W = 0.0, PI, PI / 2, -PI / 2      # 건물 정면이 남/북/동/서를 보게 하는 yaw
@@ -56,6 +61,17 @@ OBJECTS = [
     ('construction_cone', -53.5, 0, 0),
     ('jersey_barrier', -20, -38.5, 0), ('construction_barrel', -22.3, -36.5, 0),
     ('construction_barrel', -17.7, -36.5, 0),
+]
+
+# 미션용 테이블: (번호, 중심 x, y, 색, 주차 면). Home = 스폰 위치 (0, 0), Main St 한가운데.
+# Main St 는 y -3 ~ 3 (폭 6 m). 테이블은 길가에 붙여 두고, 주차 면이 도로 쪽을 본다.
+#   Table 1 ( 4.0,  2.7)  주차 면 = 남쪽 면 (y =  2.4)  -> 로봇은 +y(90°) 를 보고 접근
+#   Table 2 (-4.0,  2.7)  주차 면 = 남쪽 면 (y =  2.4)
+#   Table 3 ( 0.0, -2.7)  주차 면 = 북쪽 면 (y = -2.4)  -> 로봇은 -y(-90°) 를 보고 접근
+TABLES = [
+    (1, 4.0, 2.7, (0.55, 0.25, 0.70), 'south'),
+    (2, -4.0, 2.7, (0.20, 0.60, 0.25), 'south'),
+    (3, 0.0, -2.7, (0.95, 0.50, 0.10), 'north'),
 ]
 
 OAKS = [(-12, 8.5), (15, 8), (16, 23), (-2, 25), (9, 25.5),            # 공원
@@ -183,6 +199,7 @@ def main():
     items += hill_trees()
     for i, item in enumerate(items):
         sdf += include(i, *item)
+    sdf += home_marker() + ''.join(table_model(*t) for t in TABLES) + '\n'
     sdf += '\n  </world>\n</sdf>\n'
     open(sys.argv[1], 'w', encoding='utf-8').write(sdf)
     print(f'{sys.argv[1]}: 모델 {len(items)}개 (소나무 {len(PINES)}, 참나무 {len(OAKS)})')

@@ -100,7 +100,7 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        DeclareLaunchArgument('world', default_value='dd_world.sdf',
+        DeclareLaunchArgument('world', default_value='dd_outdoor.sdf',
                               description='dd_gazebo/worlds 안의 파일 이름 또는 전체 경로'),
         DeclareLaunchArgument('gz_args', default_value='-r', description='"-r -s" = GUI 없이'),
         DeclareLaunchArgument('x', default_value='0.0'),

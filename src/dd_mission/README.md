@@ -2,15 +2,34 @@
 
 ## 실행 (가이드 6장 통합 시나리오의 dd 버전)
 
+미션은 두 world 에서 돌릴 수 있다. `mission.launch.py` 는 실행 중인 Gazebo 의 world 이름을 읽어 테이블 좌표를
+자동으로 고른다 (`world:=auto`, 기본). 그래서 bringup 을 먼저 띄워야 한다. 직접 정하려면 `world:=dd_outdoor`
+또는 `world:=three_tables`. 테이블이 없는 world(`dd_world`, `dd_maze`)에서는 오류를 내고 끝난다.
+UI 의 World 줄과 창 제목에 지금 설정의 world 가 나온다.
+
+| world | 위치 추정 | 미션 설정 | 테이블 중심 (접근 yaw) |
+|---|---|---|---|
+| `dd_outdoor` (bringup 기본) | SLAM (Cartographer), 저장 지도 없음 | `mission.yaml` + `mission_outdoor.yaml` | T1 (4.0, 2.7, 90°), T2 (-4.0, 2.7, 90°), T3 (0.0, -2.7, -90°) |
+| `three_tables` | 저장 지도 + AMCL | `mission.yaml` | T1 (1.5, 1.5, 90°), T2 (-1.5, 1.5, 90°), T3 (0.0, -2.0, -90°) |
+
+실외 테이블은 `dd_gazebo/tools/make_outdoor_world.py` 의 `TABLES` 가 만든다 (Main St 길가, Home = 스폰 위치).
+좌표를 바꾸면 `mission_outdoor.yaml` 도 같이 바꾼다.
+
 ```bash
 cd ~/slam_ws && source install/setup.bash
 
+# ---- 실외 (기본) ----
+# 터미널 1: 시뮬레이터 + SLAM + Nav2. "Managed nodes are active" 가 나오면 준비 완료.
+ros2 launch dd_bringup bringup.launch.py nav:=nav2 teleop:=false
+# 터미널 2: 미션 노드 + 정밀 주차기 + 미션 UI (Qt). START 를 누르면 시작
+ros2 launch dd_mission mission.launch.py
+
+# ---- 실내 three_tables ----
 # 터미널 1: 시뮬레이터 + 저장 지도(AMCL) + Nav2
 ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables nav:=nav2 teleop:=false
 #   초기 위치는 스폰 위치(Home)로 자동 설정. 어긋나면 RViz '2D Pose Estimate' 로 다시 찍는다.
 #   "Managed nodes are active" 가 두 번(localization, navigation) 나오면 준비 완료.
-
-# 터미널 2: 미션 노드 + 정밀 주차기 + 미션 UI (Qt). START 를 누르면 시작
+# 터미널 2
 ros2 launch dd_mission mission.launch.py
 #   track:=beginner  정밀 주차 초급 트랙 (정면 근접 정지)
 #   parking:=false   주차기 없이 (그때는 mission.yaml 의 parking_mode 를 "skip" 으로)

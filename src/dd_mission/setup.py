@@ -10,7 +10,7 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        ('share/' + package_name + '/config', ['config/mission.yaml', 'config/parking.yaml']),
+        ('share/' + package_name + '/config', ['config/mission.yaml', 'config/mission_outdoor.yaml', 'config/parking.yaml']),
         ('share/' + package_name + '/launch', ['launch/mission.launch.py']),
     ],
     install_requires=['setuptools'],

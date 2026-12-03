@@ -111,6 +111,8 @@ source install/setup.bash
 ros2 launch dd_bringup bringup.launch.py
 ```
 
+기본 world 는 실외 마을(`dd_outdoor.sdf`)입니다. 모델이 많아 Gazebo 로딩에 시간이 걸리고, SLAM 은 20초 뒤에 시작합니다.
+
 Gazebo, Cartographer, RViz, 조종 창이 함께 뜹니다. 조종 창에서 `W` `A` `S` `D` 로 돌아다니면 RViz 에 지도가 그려집니다.
 
 | 키 | 동작 |
@@ -124,10 +126,12 @@ Gazebo, Cartographer, RViz, 조종 창이 함께 뜹니다. 조종 창에서 `W`
 다른 world 에서 실행:
 
 ```bash
+ros2 launch dd_bringup bringup.launch.py world:=dd_world.sdf      # 실내 (가볍게 바로 뜸)
 ros2 launch dd_bringup bringup.launch.py world:=dd_maze.sdf       # 미로
-ros2 launch dd_bringup bringup.launch.py world:=dd_outdoor.sdf    # 실외 (실외 설정 자동 적용)
 ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf  # 테이블 3개가 있는 방
 ```
+
+아래는 기본 world 인 실외 마을입니다.
 
 <p align="center">
   <img src="src/dd_gazebo/docs/dd_outdoor_overview.png" width="32%" alt="실외 world 전경">
@@ -162,11 +166,20 @@ ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tabl
 
 ### 4. 테이블 순회 미션
 
+실외 마을 (기본). 저장 지도 없이 SLAM 을 켠 채로 주행합니다. 테이블 3개는 Home(스폰 위치) 근처 Main St 길가에 있습니다.
+
 ```bash
-# 터미널 1: 시뮬레이터 + 저장 지도(AMCL) + Nav2
-ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables nav:=nav2 teleop:=false
+# 터미널 1: 시뮬레이터 + SLAM(Cartographer) + Nav2
+ros2 launch dd_bringup bringup.launch.py nav:=nav2 teleop:=false
 
 # 터미널 2: 미션 노드 + 정밀 주차기 + 미션 UI. START 를 누르면 시작
+ros2 launch dd_mission mission.launch.py
+```
+
+실내 `three_tables` world (저장 지도 + AMCL). 미션 launch 는 실행 중인 Gazebo 의 world 를 보고 테이블 좌표를 자동으로 고릅니다.
+
+```bash
+ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables nav:=nav2 teleop:=false
 ros2 launch dd_mission mission.launch.py
 ```
 
@@ -178,13 +191,14 @@ Home 에서 출발해 테이블 1 → 2 → 3 을 차례로 방문하고 돌아�
 
 주행이 막히거나 주차가 시간 안에 끝나지 않으면 failsafe 가 동작해 정지 후 Home 으로 돌아옵니다.
 상태 머신, failsafe 기준, 주차 알고리즘은 [dd_mission/README.md](src/dd_mission/README.md),
-테이블 좌표는 [maps/three_tables/README.md](maps/three_tables/README.md) 에 정리했습니다.
+테이블 좌표는 실외가 [mission_outdoor.yaml](src/dd_mission/config/mission_outdoor.yaml),
+실내가 [maps/three_tables/README.md](maps/three_tables/README.md) 에 정리되어 있습니다.
 
 ### bringup.launch.py 주요 인자
 
 | 인자 | 기본값 | 설명 |
 |---|---|---|
-| `world` | `dd_world.sdf` | 이름에 `dd_outdoor` 가 들어가면 실외 설정 자동 적용 |
+| `world` | `dd_outdoor.sdf` | `dd_world.sdf` / `dd_maze.sdf` / `three_tables.sdf` 또는 전체 경로 |
 | `slam` | `true` | Cartographer 실행 |
 | `map` | (빈 값) | 지도 이름 또는 `map.yaml` 경로. 주면 SLAM 대신 AMCL |
 | `nav` | `none` | `topic` / `action` / `nav2` / `none` |
