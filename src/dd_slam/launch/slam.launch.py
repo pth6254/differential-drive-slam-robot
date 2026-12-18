@@ -5,11 +5,13 @@ from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
     pkg = get_package_share_directory('dd_slam')
-    use_sim_time = {'use_sim_time': True}
+    # 시뮬레이션은 true (기본), 실차(dd_bringup/robot.launch.py)는 false
+    use_sim_time = {'use_sim_time': ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool)}
 
     # 1) SLAM 본체: /scan + /odom + /imu/data -> 서브맵, map->odom TF
     cartographer = Node(
@@ -39,6 +41,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('rviz', default_value='true'),
+        DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument('config', default_value='dd_cartographer.lua',
                               description='dd_slam/config 안의 Cartographer 설정 파일 (실내/실외 공용)'),
         cartographer, occupancy_grid, rviz,

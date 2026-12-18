@@ -14,6 +14,10 @@
   <exec_depend>dd_nav2</exec_depend>
   <exec_depend>dd_navigation</exec_depend>
   <exec_depend>dd_teleop</exec_depend>
+  <exec_depend>dd_base</exec_depend>
+  <exec_depend>dd_description</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>joint_state_publisher</exec_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 
