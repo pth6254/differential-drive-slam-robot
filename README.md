@@ -150,18 +150,19 @@ ros2 run nav2_map_server map_saver_cli -f ~/slam_ws/maps/<이름>/map \
 
 ### 3. 자율주행
 
-RViz 의 **2D Goal Pose** 로 목표를 찍으면 로봇이 이동합니다. `nav:=` 로 방식을 고릅니다.
+RViz 의 **2D Goal Pose** 로 목표를 찍으면 로봇이 이동합니다. 기본은 Nav2 이고, `nav:=` 로 방식을 바꿉니다.
 
 ```bash
+ros2 launch dd_bringup bringup.launch.py               # Nav2 (기본): 경로 계획 + 장애물 회피
 ros2 launch dd_bringup bringup.launch.py nav:=topic    # /goal_pose 를 직접 받아 P제어로 이동
 ros2 launch dd_bringup bringup.launch.py nav:=action   # action server/client (feedback, cancel)
-ros2 launch dd_bringup bringup.launch.py nav:=nav2     # Nav2: 경로 계획 + 장애물 회피
+ros2 launch dd_bringup bringup.launch.py nav:=none     # 자동주행 없이 조종만
 ```
 
 저장한 지도로 주행 (SLAM 대신 map_server + AMCL):
 
 ```bash
-ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables nav:=nav2
+ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables
 ```
 
 ### 4. 테이블 순회 미션
@@ -170,7 +171,7 @@ ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tabl
 
 ```bash
 # 터미널 1: 시뮬레이터 + SLAM(Cartographer) + Nav2
-ros2 launch dd_bringup bringup.launch.py nav:=nav2 teleop:=false
+ros2 launch dd_bringup bringup.launch.py teleop:=false
 
 # 터미널 2: 미션 노드 + 정밀 주차기 + 미션 UI. START 를 누르면 시작
 ros2 launch dd_mission mission.launch.py
@@ -179,7 +180,7 @@ ros2 launch dd_mission mission.launch.py
 실내 `three_tables` world (저장 지도 + AMCL). 미션 launch 는 실행 중인 Gazebo 의 world 를 보고 테이블 좌표를 자동으로 고릅니다.
 
 ```bash
-ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables nav:=nav2 teleop:=false
+ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables teleop:=false
 ros2 launch dd_mission mission.launch.py
 ```
 
@@ -201,7 +202,7 @@ Home 에서 출발해 테이블 1 → 2 → 3 을 차례로 방문하고 돌아�
 | `world` | `dd_outdoor.sdf` | `dd_world.sdf` / `dd_maze.sdf` / `three_tables.sdf` 또는 전체 경로 |
 | `slam` | `true` | Cartographer 실행 |
 | `map` | (빈 값) | 지도 이름 또는 `map.yaml` 경로. 주면 SLAM 대신 AMCL |
-| `nav` | `none` | `topic` / `action` / `nav2` / `none` |
+| `nav` | `nav2` | `nav2` / `topic` / `action` / `none`. `nav2` 는 지도(SLAM 또는 `map`)가 필요 |
 | `teleop` | `true` | WASD 조종 창 (gnome-terminal 필요) |
 | `rviz` | `true` | RViz 실행 |
 | `x`, `y`, `yaw` | `0.0` | 스폰 위치 |

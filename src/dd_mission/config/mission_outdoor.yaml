@@ -1,6 +1,6 @@
 # 실외 world (dd_outdoor) 용 미션 설정. mission.yaml 위에 덮어쓴다 (여기 없는 값은 mission.yaml 그대로).
 #
-#   ros2 launch dd_bringup bringup.launch.py nav:=nav2 teleop:=false     # 실외 world + SLAM + Nav2
+#   ros2 launch dd_bringup bringup.launch.py teleop:=false     # 실외 world + SLAM + Nav2 (모두 기본값)
 #   ros2 launch dd_mission mission.launch.py                             # world:=dd_outdoor 가 기본
 #
 # 실외는 저장 지도 없이 SLAM(Cartographer) 을 켠 채로 주행한다. map 원점 = 스폰 위치 = Home (0, 0) 이라

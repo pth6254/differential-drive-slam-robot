@@ -11,11 +11,11 @@ world 이름을 보고 실내/실외 설정을 자동으로 고른다.
 자동주행(go-to-goal) 노드도 함께 띄울 수 있다. 목표는 RViz 의 '2D Goal Pose' 버튼으로 찍는다.
     nav:=topic   : /goal_pose 토픽을 직접 받아 이동 (go_to_goal_topic)
     nav:=action  : /goal_pose -> action client -> action server 로 이동 (feedback/result/cancel)
-    nav:=nav2    : Nav2 로 이동. 경로 계획 + 장애물 회피 (SLAM 필요)
-    nav:=none    : 띄우지 않음 (기본)
+    nav:=nav2    : Nav2 로 이동. 경로 계획 + 장애물 회피 (SLAM 또는 저장 지도 필요) (기본)
+    nav:=none    : 띄우지 않음 (조종만 할 때)
 
 저장한 지도로 주행 (SLAM 대신 map_server + AMCL):
-    ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables nav:=nav2
+    ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables
     map:= 에는 map.yaml 경로, 또는 ~/slam_ws/maps/<이름>/map.yaml 의 <이름> 을 준다.
 """
 import os
@@ -141,7 +141,8 @@ def launch_setup(context):
         raise RuntimeError(f"nav:={nav} 는 지원하지 않습니다. none / topic / action / nav2 중 하나")
     if nav == 'nav2':
         if not has_map:
-            raise RuntimeError('nav:=nav2 는 지도가 필요합니다. slam:=true 이거나 map:=<지도> 를 주세요.')
+            raise RuntimeError('nav:=nav2 (기본) 는 지도가 필요합니다. slam:=true 이거나 map:=<지도> 를 주세요. '
+                               '지도 없이 띄우려면 nav:=none / topic / action.')
         # /map 과 map->odom TF 가 생긴 뒤에 시작
         actions.append(TimerAction(period=delay + 5.0,
                                    actions=[include('dd_nav2', 'nav2.launch.py', {})]))
@@ -188,7 +189,7 @@ def generate_launch_description():
         DeclareLaunchArgument('rviz', default_value='true'),
         DeclareLaunchArgument('teleop', default_value='true',
                               description='WASD 조종 창을 새 터미널로 띄움'),
-        DeclareLaunchArgument('nav', default_value='none',
+        DeclareLaunchArgument('nav', default_value='nav2',
                               description='자동주행: none / topic / action / nav2'),
         DeclareLaunchArgument('nav_speed', default_value='0.5',
                               description='topic/action 방식 최고 속도(m/s). nav2 는 dd_nav2 설정 파일에서'),

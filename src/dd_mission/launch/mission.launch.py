@@ -93,11 +93,13 @@ def generate_launch_description():
         DeclareLaunchArgument('ui', default_value='true', description='Qt 미션 UI 를 띄움'),
         DeclareLaunchArgument('parking', default_value='true', description='정밀 주차기 (실습 5) 를 띄움'),
         DeclareLaunchArgument('track', default_value='expert', description='주차 트랙: expert | beginner'),
+        # world 확인이 실패하면 여기서 launch 가 끝난다. 다른 노드보다 먼저 둬야 한다
+        # (뒤에 두면 이미 뜬 주차기가 고아 프로세스로 남는다).
+        OpaqueFunction(function=mission_node),
         Node(package='dd_mission', executable='parking_controller', name='parking_controller',
              output='screen', emulate_tty=True,
              parameters=[LaunchConfiguration('parking_params'), {'track': LaunchConfiguration('track')}],
              condition=IfCondition(LaunchConfiguration('parking'))),
-        OpaqueFunction(function=mission_node),
         Node(package='dd_mission', executable='mission_ui', name='mission_ui', output='screen',
              parameters=[{'use_sim_time': True}],
              condition=IfCondition(LaunchConfiguration('ui')),

@@ -20,13 +20,13 @@ cd ~/slam_ws && source install/setup.bash
 
 # ---- 실외 (기본) ----
 # 터미널 1: 시뮬레이터 + SLAM + Nav2. "Managed nodes are active" 가 나오면 준비 완료.
-ros2 launch dd_bringup bringup.launch.py nav:=nav2 teleop:=false
+ros2 launch dd_bringup bringup.launch.py teleop:=false
 # 터미널 2: 미션 노드 + 정밀 주차기 + 미션 UI (Qt). START 를 누르면 시작
 ros2 launch dd_mission mission.launch.py
 
 # ---- 실내 three_tables ----
 # 터미널 1: 시뮬레이터 + 저장 지도(AMCL) + Nav2
-ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables nav:=nav2 teleop:=false
+ros2 launch dd_bringup bringup.launch.py world:=three_tables.sdf map:=three_tables teleop:=false
 #   초기 위치는 스폰 위치(Home)로 자동 설정. 어긋나면 RViz '2D Pose Estimate' 로 다시 찍는다.
 #   "Managed nodes are active" 가 두 번(localization, navigation) 나오면 준비 완료.
 # 터미널 2
