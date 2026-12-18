@@ -1,22 +1,49 @@
-# colcon 빌드 결과
+# ============================================================
+# GitHub 에 올리지 않는 것
+#   - 빌드 결과물 (각자 colcon build 로 다시 만든다)
+#   - 실행 중 생기는 기록 / 녹화 파일 (크고, 다시 만들 수 있다)
+#   - 개인 설정 / 비밀 정보
+# 올리는 것: src/ 의 소스·설정·launch·URDF·메시·world, maps/ 의 지도, 문서
+# ============================================================
+
+# ---- colcon 빌드 결과 ----
 build/
 install/
 log/
 
-# Python
+# ---- Python ----
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+.venv/
+venv/
 
-# 에디터 / OS
+# ---- ROS 실행 중 생기는 파일 ----
+# rosbag 녹화 (센서 데이터라 수백 MB)
+*.db3
+*.mcap
+*.bag
+rosbag2_*/
+# Cartographer 상태 파일 (지도는 map_saver 로 저장한 maps/*/map.{pgm,yaml} 만 올린다)
+*.pbstream
+core
+core.*
+*.log
+
+# ---- 개인 설정 / 비밀 정보 ----
+.env
+*.env
+*.pem
+*.key
+.claude/settings.local.json
+CLAUDE.local.md
+
+# ---- 에디터 / OS ----
 .vscode/
 .idea/
 *.swp
 *~
 .DS_Store
-
-# ROS 실행 중 생기는 파일
-*.db3
-rosbag2_*/
-*.pbstream
+*.orig
+*.rej
