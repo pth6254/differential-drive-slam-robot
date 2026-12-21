@@ -10,9 +10,11 @@
     OLED (HAT 의 I2C 단자, ESP32 가 구동) <- {"T":3,"lineNum":0~3,"Text":...}
         IP / 배터리 + 라이다 Hz / 위치 / 상태 (/oled_text 로 받은 글이 있으면 그것)
 
-피드백 단위 (Waveshare 공식 ugv_bringup.py 기준. 펌웨어 버전에 따라 다를 수 있으니
-serial_probe 로 실제 값을 보고 odom_scale 등을 맞춘다):
-    odl, odr : 바퀴 누적 주행거리. 공식 코드는 /100 -> m 로 쓴다 (odom_scale=0.01)
+보드에는 이 저장소의 firmware/dd_hat 을 올려야 한다 (Waveshare 공장 펌웨어는 odl/odr 를 보내지 않는다).
+
+피드백 단위 (firmware/dd_hat):
+    ms       : ESP32 가 켜진 뒤 시간. 줄어들면 보드가 재부팅된 것
+    odl, odr : 바퀴 누적 주행거리 cm (odom_scale=0.01). 서보가 응답하지 않으면 빠진다
     ax..az   : raw * 9.8 / 8192  -> m/s^2   (±4 g)
     gx..gz   : raw * pi / (16.4*180) -> rad/s (±2000 dps)
     v        : raw / 100 -> V
@@ -89,6 +91,7 @@ class BaseDriver(Node):
         self.x = self.y = self.yaw = 0.0
         self.last_odl = self.last_odr = None
         self.last_stamp = None
+        self.last_ms = None
         self.cmd = (0.0, 0.0)
         self.cmd_time = None
         self.sent_zero = True
@@ -192,7 +195,17 @@ class BaseDriver(Node):
             bat.present = True
             self.bat_pub.publish(bat)
 
+        ms = m.get('ms')
+        if ms is not None:
+            if self.last_ms is not None and ms < self.last_ms:
+                self.get_logger().warn('ESP32 가 재부팅됐습니다 -> 바퀴 거리 기준점을 다시 잡습니다')
+                self.last_odl = self.last_odr = None
+            self.last_ms = ms
+
         if 'odl' not in m or 'odr' not in m:
+            self.get_logger().warn(
+                f"바퀴 서보 응답 없음 (왼쪽 {m.get('sl', '?')}, 오른쪽 {m.get('sr', '?')}) -> /odom 을 발행하지 않습니다. "
+                '12 V 전원과 서보 ID 를 확인하세요', throttle_duration_sec=5.0)
             return
         odl = float(m['odl']) * self.odom_scale * (-1.0 if self.invert_left else 1.0)
         odr = float(m['odr']) * self.odom_scale * (-1.0 if self.invert_right else 1.0)

@@ -24,6 +24,8 @@ ros2 launch dd_base base.launch.py        # base_driver + ld_lidar
 | 보드 → ROS | `/imu/data` (`base_link`) | `T:1001` 의 `ax..az`, `gx..gz` (QMI8658C) |
 | 보드 → ROS | `/battery` (BatteryState) | `T:1001` 의 `v` |
 
+> 보드에 먼저 [firmware/dd_hat](../../firmware/README.md) 을 올려야 한다. 바퀴는 ST3215 버스 서보 2개.
+
 ## 1. Raspberry Pi 4 시리얼 설정 (Ubuntu 24.04)
 
 HAT 을 40핀 헤더에 꽂으면 ESP32 UART 가 GPIO14/15 에 연결된다. Pi 4 는 이 핀이 기본으로 블루투스/mini-UART 라서 바꿔 준다.
@@ -64,9 +66,9 @@ ros2 run dd_base serial_probe --send '{"T":13,"X":0.1,"Z":0}' --seconds 2   # �
 
 | 파라미터 | 맞추는 방법 |
 |---|---|
-| `odom_scale` | 바퀴를 손으로 정확히 10바퀴 돌리고 `Δodl` 을 읽는다. `odom_scale = 10 × 2π × 바퀴반지름 / Δodl` |
-| `invert_left/right` | 전진할 때 `Δodl`, `Δodr` 가 음수면 true |
-| `wheel_separation` | 실측 후, 제자리 10바퀴 회전시켜 `/odom` yaw 가 실제보다 크면 값을 키운다 |
+| 바퀴 지름 | 펌웨어 설정 `wheel_d`. 직진시켜 실제 거리와 `/odom` 을 비교해 비율만큼 고친다 |
+| 바퀴 방향 | 펌웨어 설정 `dirl`, `dirr`. 명령과 엔코더 부호가 함께 바뀌므로 `invert_left/right` 는 false 로 둔다 |
+| `wheel_separation` | 실측 후, 제자리 10바퀴 회전시켜 `/odom` yaw 가 실제보다 크면 값을 키운다. 펌웨어 `track` 도 같은 값으로 |
 | `imu_flip_z` | 위에서 볼 때 반시계로 돌릴 때 `gz` 가 음수면 true |
 | `yaw_source` | 바퀴가 미끄러지는 바닥이면 `imu` |
 
