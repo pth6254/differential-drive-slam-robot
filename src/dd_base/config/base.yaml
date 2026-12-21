@@ -2,19 +2,19 @@
 # 값 맞추는 방법은 dd_base/README.md 참고
 base_driver:
   ros__parameters:
-    port: /dev/ttyAMA0          # Pi 4 GPIO UART. ESP32 USB-C 로 연결했다면 /dev/ttyUSB0
+    port: /dev/serial0          # Pi 4 GPIO UART (= ttyS0). PC 에 USB 로 연결했다면 /dev/ttyUSB0
     baud: 115200
     startup_cmds: ['']          # 시작할 때 보낼 JSON. 예: ['{"T":131,"cmd":1}']
 
-    wheel_separation: 0.35      # TODO 실측 (m). 펌웨어의 track 과 같은 값으로
+    wheel_separation: 0.19      # 실측 (m, 바퀴 중앙 간). 펌웨어의 track 과 같은 값으로
     odom_scale: 0.01            # odl/odr cm -> m. 바퀴 지름은 펌웨어의 wheel_d 로 맞춘다
     invert_left: false
     invert_right: false
     yaw_source: wheels          # wheels / imu. 바퀴가 미끄러지면 imu 가 나음
     max_jump: 0.5
 
-    max_linear: 0.3             # m/s. ST3215 12V 는 약 45 rpm -> 지름 0.15 m 바퀴로 최대 약 0.35
-    max_angular: 2.0            # rad/s
+    max_linear: 0.14            # m/s. ST3215 12V 는 약 45 rpm -> 지름 0.065 m 바퀴로 최대 약 0.15
+    max_angular: 1.5            # rad/s. 제자리 회전 최대 약 1.57
     cmd_timeout: 0.5            # s, /cmd_vel 이 끊기면 정지
     cmd_rate: 20.0              # Hz
 
@@ -22,9 +22,9 @@ base_driver:
     base_frame: base_footprint
     imu_frame: base_link        # Cartographer tracking_frame 과 같게
     publish_tf: true
-    imu_flip_z: false
+    imu_flip_z: true            # HAT 이 z 축 아래로 달려 있다 (좌회전 때 raw gz 가 음수, 2026-12-21 확인)
 
-    oled: true                  # HAT OLED(I2C) 에 IP / 배터리 / 라이다 / 위치 표시
+    oled: true                  # HAT OLED(I2C) 에 IP / 라이다 / 위치 / 자율주행 / 미션 표시
     oled_period: 1.0
 
 # LDROBOT LD19 / D500 라이다 (Pi USB 직결, CP2102 230400 bps)
@@ -38,5 +38,5 @@ ld_lidar:
     range_max: 12.0             # m
     min_intensity: 0            # 노이즈 점이 보이면 10~20
     reverse: true               # 라이다는 시계방향 -> ROS 반시계방향
-    angle_offset_deg: 0.0       # 라이다 0도 방향이 로봇 정면이 아닐 때 보정
+    angle_offset_deg: 185.5     # 라이다 0도가 로봇 뒤쪽을 본다 (180) + 장착 오차 5.5 (2026-12-17 주행으로 측정)
     angle_resolution_deg: 0.5   # 720 칸

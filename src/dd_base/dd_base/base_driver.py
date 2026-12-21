@@ -7,8 +7,9 @@
         -> /odom (Odometry) + TF odom -> base_footprint
         -> /imu/data (Imu, 가속도 + 각속도. orientation 은 없음)
         -> /battery (BatteryState, 전압)
-    OLED (HAT 의 I2C 단자, ESP32 가 구동) <- {"T":3,"lineNum":0~3,"Text":...}
-        IP / 배터리 + 라이다 Hz / 위치 / 상태 (/oled_text 로 받은 글이 있으면 그것)
+    OLED (HAT 의 I2C 단자, ESP32 가 구동) <- {"T":4,"st":상태,"ip":..,"ldr":라이다 Hz,"txt":마지막 줄}
+        배터리, 서보, 경고 화면은 펌웨어가 직접 만든다. 여기서는 Pi 만 아는 것을 1 초마다 보낸다
+        마지막 줄: 위치 / 남은 거리 / 미션 단계 (/oled_text 로 받은 글이 있으면 그것. 영어만 보인다)
 
 보드에는 이 저장소의 firmware/dd_hat 을 올려야 한다 (Waveshare 공장 펌웨어는 odl/odr 를 보내지 않는다).
 
@@ -20,18 +21,20 @@
     v        : raw / 100 -> V
 
 실행:
-    ros2 run dd_base base_driver --ros-args -p port:=/dev/ttyAMA0
+    ros2 run dd_base base_driver --ros-args -p port:=/dev/serial0
 """
 import json
 import math
 import signal
 import subprocess
+import time
 
 import rclpy
 from geometry_msgs.msg import TransformStamped, Twist
 from nav_msgs.msg import Odometry
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
+from rclpy.serialization import deserialize_message
 from sensor_msgs.msg import BatteryState, Imu, LaserScan
 from std_msgs.msg import String
 from tf2_ros import TransformBroadcaster
@@ -41,6 +44,20 @@ try:
 except ImportError:  # pragma: no cover
     serial = None
 
+try:                                        # OLED 의 남은 거리 표시용. 없어도 동작한다
+    from nav2_msgs.action import NavigateToPose
+except ImportError:
+    NavigateToPose = None
+try:
+    from dd_interfaces.action import GoToGoal
+except ImportError:
+    GoToGoal = None
+
+# /mission/state 의 state -> OLED 마지막 줄 ({t} = 테이블 번호)
+MISSION_TEXT = {
+    'NAV_TO_STANDBY': 'T{t} MOVING', 'PRECISION_PARKING': 'T{t} PARKING', 'UNDOCKING': 'T{t} LEAVING',
+    'RETURNING_HOME': 'GOING HOME', 'FAILSAFE': 'FAILSAFE STOP', 'DONE': 'MISSION DONE', 'ERROR': 'MISSION ERROR',
+}
 G = 9.8
 ACCEL_SCALE = G / 8192.0                    # raw -> m/s^2
 GYRO_SCALE = math.pi / (16.4 * 180.0)       # raw -> rad/s
@@ -56,11 +73,11 @@ class BaseDriver(Node):
         super().__init__('base_driver')
         p = self.declare_parameter
         # ---- 시리얼 ----
-        self.port = p('port', '/dev/ttyAMA0').value          # Pi 4 GPIO UART (USB 로 연결하면 /dev/ttyUSB0)
+        self.port = p('port', '/dev/serial0').value          # Pi 4 GPIO UART (USB 로 연결하면 /dev/ttyUSB0)
         self.baud = p('baud', 115200).value
         self.startup_cmds = p('startup_cmds', ['']).value    # 시작할 때 보낼 JSON 문자열 목록
         # ---- 기구 ----
-        self.wheel_sep = p('wheel_separation', 0.35).value   # 좌우 바퀴 중심 사이 거리 (m)
+        self.wheel_sep = p('wheel_separation', 0.19).value   # 좌우 바퀴 중심 사이 거리 (m)
         self.odom_scale = p('odom_scale', 0.01).value        # odl/odr raw -> m
         self.invert_left = p('invert_left', False).value     # 엔코더 부호가 반대면 true
         self.invert_right = p('invert_right', False).value
@@ -100,7 +117,10 @@ class BaseDriver(Node):
         self.voltage = None
         self.scan_count = 0
         self.oled_msg = ''
-        self.oled_lines = [None] * 4
+        self.lidar_seen = False
+        self.nav_fb = None                                    # (받은 시각, 메시지 형식, 아직 풀지 않은 내용)
+        self.mission = (0.0, '', None)                        # (받은 시각, state, 테이블 번호)
+        self.mission_since = 0.0                              # 지금 state 가 된 시각
 
         self.ser = self.open_serial()
         for c in self.startup_cmds:
@@ -111,6 +131,12 @@ class BaseDriver(Node):
         if self.oled:
             self.create_subscription(LaserScan, 'scan', self.on_scan, 10)
             self.create_subscription(String, 'oled_text', self.on_oled_text, 10)
+            self.create_subscription(String, 'mission/state', self.on_mission, 10)
+            for topic, action in (('navigate_to_pose', NavigateToPose), ('go_to_goal', GoToGoal)):
+                if action is not None:                        # 초당 수십 번 오므로 풀지 않고 마지막 것만 둔다
+                    kind = action.Impl.FeedbackMessage
+                    self.create_subscription(kind, f'{topic}/_action/feedback',
+                                             lambda raw, k=kind: self.on_nav_feedback(k, raw), 10, raw=True)
             self.create_timer(self.oled_period, self.update_oled)
         self.get_logger().info(
             f'시리얼 {self.port}@{self.baud}, 바퀴 간격 {self.wheel_sep} m, '
@@ -281,6 +307,7 @@ class BaseDriver(Node):
     # ------------------------------------------------------------ OLED
     def on_scan(self, _msg):
         self.scan_count += 1
+        self.lidar_seen = True
 
     def on_oled_text(self, msg):
         self.oled_msg = msg.data
@@ -293,27 +320,51 @@ class BaseDriver(Node):
         except (OSError, subprocess.SubprocessError):
             return '?'
 
+    def on_nav_feedback(self, kind, raw):
+        self.nav_fb = (time.monotonic(), kind, raw)
+
+    def on_mission(self, msg):
+        try:
+            st = json.loads(msg.data)
+            state, table = str(st.get('state', '')), st.get('table')
+        except (ValueError, AttributeError):
+            return
+        now = time.monotonic()
+        if state != self.mission[1]:
+            self.mission_since = now
+        self.mission = (now, state, table)
+
+    def activity(self):
+        """지금 하는 일 -> (상태 8글자 이내, 마지막 줄)."""
+        now = time.monotonic()
+        pose = f'X{self.x:+.2f} Y{self.y:+.2f} {math.degrees(self.yaw):+.0f}'
+        rx, state, table = self.mission
+        if now - rx < 1.5 and state in MISSION_TEXT:
+            text = MISSION_TEXT[state].format(t=table)
+            if state not in ('DONE', 'ERROR'):
+                return 'MISSION', text
+            if now - self.mission_since < 15.0:               # 끝난 결과는 15 초만 보여 준다
+                return 'READY', text
+        if self.nav_fb and now - self.nav_fb[0] < 1.5:
+            fb = deserialize_message(self.nav_fb[2], self.nav_fb[1]).feedback
+            return 'NAV', f'GOAL {fb.distance_remaining:.1f}m'
+        if self.sent_zero:
+            return 'READY', pose
+        teleop = any('teleop' in i.node_name for i in self.get_publishers_info_by_topic('cmd_vel'))
+        return ('MANUAL' if teleop else 'MOVING'), pose
+
     def update_oled(self):
-        bat = f'{self.voltage:.1f}V' if self.voltage is not None else '--V'
-        lidar = f'{self.scan_count / self.oled_period:.0f}Hz' if self.scan_count else 'OFF'
+        hz = round(self.scan_count / self.oled_period) if self.lidar_seen else -1     # -1: 아직 못 봄, 0: 끊김
         self.scan_count = 0
-        lines = [
-            f'IP {self.ip_address()}',
-            f'BAT {bat} LDR {lidar}',
-            f'X{self.x:+.2f} Y{self.y:+.2f} {math.degrees(self.yaw):+.0f}',
-            self.oled_msg or ('MOVING' if not self.sent_zero else 'READY'),
-        ]
-        for i, text in enumerate(lines):
-            text = text[:21]                                  # 128 px / 6 px 글자
-            if text != self.oled_lines[i]:                    # 바뀐 줄만 보낸다
-                self.write_json({'T': 3, 'lineNum': i, 'Text': text})
-                self.oled_lines[i] = text
+        state, text = self.activity()
+        text = (self.oled_msg or text).encode('ascii', 'replace').decode()            # 화면 글꼴에 한글이 없다
+        self.write_json({'T': 4, 'st': state, 'ip': self.ip_address(), 'ldr': hz, 'txt': text[:21]})
 
     def stop(self):
         for _ in range(3):
             self.write_json({'T': 13, 'X': 0, 'Z': 0})
         if self.oled:
-            self.write_json({'T': -3})                         # OLED 를 펌웨어 기본 화면으로
+            self.write_json({'T': -3})                         # OLED 를 WAIT ROS 로
 
 
 def main():

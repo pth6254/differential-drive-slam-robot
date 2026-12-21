@@ -13,6 +13,8 @@
   <depend>sensor_msgs</depend>
   <depend>tf2_ros</depend>
   <depend>std_msgs</depend>
+  <depend>nav2_msgs</depend>
+  <depend>dd_interfaces</depend>
   <exec_depend>python3-serial</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>

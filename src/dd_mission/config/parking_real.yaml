@@ -1,0 +1,44 @@
+# 실제 차 정밀 주차 설정 (치수는 dd_real.urdf). 설명은 parking.yaml 참고.
+# 라이다 높이(약 20 cm)에 평평한 면이 있어야 한다: 상자, 벽, 서랍장 등. 다리만 있는 테이블은 안 된다.
+parking_controller:
+  ros__parameters:
+    use_sim_time: false
+    track: expert
+
+    target_gap: 0.15           # 로봇 옆면(바퀴 바깥) 또는 앞면 ~ 면 [m]
+    half_width: 0.11           # 바퀴 포함 폭 0.22 의 절반
+    half_length: 0.075         # 바퀴 축 ~ 앞면
+
+    body_half_length: 0.075
+    body_rear_length: 0.075
+    body_half_width: 0.075
+    wheel_half_length: 0.0325
+    hard_stop: 0.03
+    rotate_clearance: 0.03
+
+    roi_front_min: 0.08
+    roi_front_half: 0.20       # 폭 0.4 m 이상인 면이면 된다
+    roi_side_half: 0.22
+    undock_search: 0.6
+    sensor_timeout: 1.0        # 라이다나 HAT 이 1 s 끊기면 정지
+
+    # 라이다가 6 Hz 라 시뮬레이션(10 Hz)보다 천천히
+    k_theta: 0.7
+    k_d: 0.3
+    v_max: 0.05
+    w_max: 0.5
+
+    done_dist: 0.02
+    done_yaw_deg: 2.0
+    done_hold: 1.5
+
+    max_time: 90.0
+    undock_distance: 0.40
+    maneuver_angle_deg: 15.0
+    maneuver_min: 0.03
+    maneuver_max: 0.12
+    max_maneuvers: 8
+
+    quiet_time: 0.6
+    quiet_timeout: 6.0
+    log_file: ~/.ros/dd_parking_log_real.csv

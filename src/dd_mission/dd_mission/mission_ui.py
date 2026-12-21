@@ -43,6 +43,7 @@ STATE_STYLE = {   # 상태 -> (표시 이름, 배경색)
     'ERROR': ('실패 (ERROR)', '#e53935'),
 }
 WORLD_NAME = {   # 미션 설정의 world -> 화면 표시
+    'real': '실제 차 (record_table 로 저장한 위치)',
     'dd_outdoor': 'dd_outdoor  (실외 마을, Main St 길가 테이블)',
     'three_tables': 'three_tables  (실내, 테이블 3개가 있는 방)',
 }

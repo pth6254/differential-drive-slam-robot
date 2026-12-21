@@ -1,0 +1,21 @@
+# 실제 차 미션 설정. mission.yaml 위에 덮어쓰고, 그 위에 record_table 이 만든 위치 파일을 덮어쓴다.
+#
+#   ros2 run dd_mission record_table home          # 출발 자리에 세우고
+#   ros2 run dd_mission record_table 1             # 테이블 면을 정면으로 보고 약 0.4 m 앞에 세우고 (2, 3, ... 도 같게)
+#   ros2 launch dd_mission mission.launch.py world:=real
+mission_action_client:
+  ros__parameters:
+    use_sim_time: false
+    world: "real"
+
+    # 위치 파일의 table_N 은 '테이블 중심' 이 아니라 '차를 세운 자리에서 0.40 m 앞' 이다.
+    # 그래서 standby = 차를 세웠던 자리 그대로가 된다. 이 두 값은 record_table 과 맞아야 하므로 바꾸지 않는다.
+    table_half_depth: 0.0
+    standby_offset: 0.40
+
+    # 주행 0.10 m/s, 주차 0.05 m/s 로 느리므로 시간을 넉넉히
+    progress_timeout: 25.0
+    progress_move: 0.35
+    parking_timeout: 100.0
+    undock_timeout: 45.0
+    home_timeout: 240.0

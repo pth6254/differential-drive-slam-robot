@@ -11,9 +11,9 @@ arduino-cli compile -b esp32:esp32:esp32 firmware/dd_hat
 arduino-cli upload  -b esp32:esp32:esp32 -p /dev/ttyUSB0 firmware/dd_hat   # 바퀴를 띄우고
 ```
 
-## 처음 한 번: 서보 ID
+## 서보 ID
 
-ST3215 는 출고 ID 가 모두 1 이라 둘을 같이 꽂으면 충돌한다. **오른쪽 서보만 꽂고** 2 로 바꾼 뒤 왼쪽을 꽂는다.
+이 차는 이미 왼쪽 1, 오른쪽 2 로 되어 있다. 서보를 새것으로 바꿨을 때만 한다. ST3215 는 출고 ID 가 모두 1 이라 둘을 같이 꽂으면 충돌한다. **오른쪽 서보만 꽂고** 2 로 바꾼 뒤 왼쪽을 꽂는다.
 
 ```bash
 P="ros2 run dd_base serial_probe --port /dev/ttyUSB0 --seconds 2"
@@ -24,10 +24,27 @@ $P --send '{"T":501,"raw":1,"new":2}'      # 오른쪽 서보 1 -> 2
 ## 치수 / 방향 (보드에 저장된다. 다시 업로드할 필요 없음)
 
 ```bash
-$P --send '{"T":910,"wheel_d":0.15,"track":0.35}'   # 실측값 (m). track 은 base.yaml wheel_separation 과 같게
-$P --send '{"T":910,"dirl":-1,"dirr":1}'            # 전진 명령에 뒤로 가면 둘 다 뒤집는다
+$P --send '{"T":910,"wheel_d":0.065,"track":0.19}'  # 실측값 (m, 기본값). track 은 base.yaml wheel_separation 과 같게
+$P --send '{"T":910,"dirl":-1,"dirr":1}'            # 기본값. 전진 명령에 뒤로 가면 둘 다 뒤집는다
 $P --send '{"T":911}'                               # 확인. max_mps 가 낼 수 있는 최고 속도
 ```
+
+## OLED (128x64, I2C)
+
+```
+[▮▮▮▯] 80%          12.2V     배터리 아이콘, 잔량(대략), 전압
+──────────────────────────
+          READY               상태 (큰 글자). 움직이는 중이면 흰 바탕에 검은 글자
+    X+1.20 Y-0.35 +90         위치 / 남은 거리 / 미션 단계. ROS 전에는 서보 상태
+──────────────────────────
+192.168.0.34        LDR 6Hz   Pi 의 IP (ROS 를 꺼도 남는다), 라이다
+```
+
+상태: `STARTING` `WAIT ROS` `READY` `MANUAL` `MOVING` `NAV` `MISSION`.
+가운데 둘째 줄은 `/oled_text` (std_msgs/String, 영어 21자) 로 바꿀 수 있다.
+
+문제가 있으면 흰 띠의 큰 글자 경고와 평소 화면을 3 초씩 번갈아 보여 준다: `NO 12V` `LOW BAT` `NO SERVO` `ROS LOST` `NO LIDAR`.
+배터리가 3S(11.1 V) 가 아니면 셀 수를 바꾼다: `$P --send '{"T":910,"cells":4}'`
 
 ## 안전
 

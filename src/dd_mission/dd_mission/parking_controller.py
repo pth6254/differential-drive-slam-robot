@@ -116,6 +116,12 @@ class ParkingController(Node):
         P('hard_stop', 0.02)               # 몸체 ~ 장애물 최소 거리 [m]
         P('rotate_clearance', 0.03)        # 90° 회전 시 모서리 ~ 면 최소 여유 [m]
         P('undock_distance', 0.45)         # undock: 로봇 중심 ~ 정면 면 거리가 이만큼 될 때까지 후진 [m]
+        # ROI: 정면은 x > roi_front_min, |y| < roi_front_half / 옆은 y > 0.05, |x| < roi_side_half
+        P('roi_front_min', 0.1)
+        P('roi_front_half', 0.35)
+        P('roi_side_half', 0.45)
+        P('undock_search', 0.6)            # undock 때 이 거리 안의 면만 테이블로 본다 [m]
+        P('sensor_timeout', 0.0)           # /scan, /odom 이 이만큼 끊기면 정지, 실패 [s]. 0 = 끔 (실차는 켠다)
         P('max_time', 40.0)                # 주차기 자체 제한 시간 [s] (미션 노드의 parking_timeout 과 별개)
         P('maneuver_angle_deg', 15.0)      # SIDE_CORRECT 회전각 beta (크면 앞 모서리가 면에 너무 붙음)
         P('maneuver_min', 0.03)
@@ -129,6 +135,7 @@ class ParkingController(Node):
             'track', 'target_gap', 'half_width', 'half_length', 'roi_range', 'min_points', 'k_theta', 'k_d',
             'v_max', 'w_max', 'align_tol_deg', 'done_dist', 'done_yaw_deg', 'done_hold', 'hard_stop',
             'rotate_clearance', 'body_half_length', 'body_rear_length', 'body_half_width', 'wheel_half_length', 'max_time', 'undock_distance',
+            'roi_front_min', 'roi_front_half', 'roi_side_half', 'undock_search', 'sensor_timeout',
             'maneuver_angle_deg', 'maneuver_min', 'maneuver_max', 'max_maneuvers',
             'quiet_time', 'quiet_timeout')}
         self.log_file = os.path.expanduser(p('log_file'))
@@ -148,6 +155,7 @@ class ParkingController(Node):
 
         self.laser = None          # (x, y, yaw) of laser in base_footprint
         self.scan = None
+        self.scan_rx = self.odom_rx = 0.0           # 마지막 수신 시각 (monotonic)
         self.odom = None           # (x, y, yaw, v, w)
         self.last_cmd_rx = None    # 다른 노드의 /cmd_vel 을 마지막으로 받은 시각 (대기 단계에서만 의미)
         self.phase = 'IDLE'
@@ -164,6 +172,7 @@ class ParkingController(Node):
 
     def on_scan(self, msg):
         self.scan = msg
+        self.scan_rx = time.monotonic()
         if self.laser is None:
             try:
                 t = self.tf.lookup_transform('base_footprint', msg.header.frame_id, Time())
@@ -175,6 +184,7 @@ class ParkingController(Node):
                 pass
 
     def on_odom(self, msg):
+        self.odom_rx = time.monotonic()
         q = msg.pose.pose.orientation
         yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
         self.odom = (msg.pose.pose.position.x, msg.pose.pose.position.y, yaw,
@@ -237,8 +247,10 @@ class ParkingController(Node):
                 gap = dist - hw
             return {'dist': dist, 'gap': gap, 'theta': theta, 'n': n_used, 'center_x': float(mean[0])}
 
-        m['front'] = face((pts[:, 0] > 0.1) & (pts[:, 0] < rng + hl) & (np.abs(pts[:, 1]) < 0.35), 'front')
-        m['side'] = face((pts[:, 1] > 0.05) & (pts[:, 1] < rng + hw) & (np.abs(pts[:, 0]) < 0.45), 'side')
+        m['front'] = face((pts[:, 0] > self.cfg['roi_front_min']) & (pts[:, 0] < rng + hl)
+                          & (np.abs(pts[:, 1]) < self.cfg['roi_front_half']), 'front')
+        m['side'] = face((pts[:, 1] > 0.05) & (pts[:, 1] < rng + hw)
+                         & (np.abs(pts[:, 0]) < self.cfg['roi_side_half']), 'side')
         self.meas = m
         return m
 
@@ -322,6 +334,11 @@ class ParkingController(Node):
         if not m.get('ok') or self.odom is None:
             self.send(0, 0)
             return
+
+        # 실차: 라이다나 HAT 이 끊기면 옛 값으로 계속 움직이지 않게 멈춘다
+        silent = time.monotonic() - min(self.scan_rx, self.odom_rx)
+        if 0.0 < cfg['sensor_timeout'] < silent:
+            return self.finish(False, f'센서 끊김: /scan 또는 /odom 이 {silent:.1f} s 동안 없음')
 
         if now - self.t_start > cfg['max_time']:
             return self.finish(False, f'주차기 제한 시간 {cfg["max_time"]:.0f} s 초과')
@@ -469,9 +486,9 @@ class ParkingController(Node):
         주차 도중(예: 90° 회전 중간)에 취소돼도 가까운 면에 다시 맞춘 뒤 빠져나온다."""
         lim = math.radians(60)
         cands = [(k, f) for k, f in (('front', m['front']), ('side', m['side']))
-                 if f is not None and f['dist'] < 0.6 and abs(f['theta']) < lim]
+                 if f is not None and f['dist'] < self.cfg['undock_search'] and abs(f['theta']) < lim]
         if not cands:
-            return self.finish(True, '주변 0.6 m 안에 테이블 면 없음 (그대로)')
+            return self.finish(True, f'주변 {self.cfg["undock_search"]:.1f} m 안에 테이블 면 없음 (그대로)')
         self.undock_face = min(cands, key=lambda c: c[1]['dist'])[0]
         self.set_phase('UNDOCK_ALIGN')
 

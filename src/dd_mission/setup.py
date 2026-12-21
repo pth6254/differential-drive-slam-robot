@@ -10,7 +10,8 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        ('share/' + package_name + '/config', ['config/mission.yaml', 'config/mission_outdoor.yaml', 'config/parking.yaml']),
+        ('share/' + package_name + '/config', ['config/mission.yaml', 'config/mission_outdoor.yaml', 'config/mission_real.yaml',
+                                                'config/parking.yaml', 'config/parking_real.yaml']),
         ('share/' + package_name + '/launch', ['launch/mission.launch.py']),
     ],
     install_requires=['setuptools'],
@@ -29,6 +30,7 @@ setup(
             'mission_action_client = dd_mission.mission_action_client:main',
             'mission_ui = dd_mission.mission_ui:main',
             'parking_controller = dd_mission.parking_controller:main',
+            'record_table = dd_mission.record_table:main',
         ],
     },
 )

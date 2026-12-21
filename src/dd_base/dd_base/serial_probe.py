@@ -1,6 +1,6 @@
 """ESP32 보드가 보내는 JSON 을 그대로 보여 주는 점검 도구 (ROS 없이 동작).
 
-    ros2 run dd_base serial_probe                       # /dev/ttyAMA0 수신만
+    ros2 run dd_base serial_probe                       # /dev/serial0 수신만
     ros2 run dd_base serial_probe --port /dev/ttyUSB0
     ros2 run dd_base serial_probe --send '{"T":13,"X":0.1,"Z":0}' --seconds 2
 
@@ -24,7 +24,7 @@ except ImportError:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--port', default='/dev/ttyAMA0')
+    ap.add_argument('--port', default='/dev/serial0')
     ap.add_argument('--baud', type=int, default=115200)
     ap.add_argument('--send', action='append', default=[], help='보낼 JSON (여러 번 가능)')
     ap.add_argument('--seconds', type=float, default=0, help='이 시간 뒤 정지 명령을 보내고 종료 (0=무한)')

@@ -49,6 +49,10 @@ class WasdTeleop(Node):
         p = lambda n: self.get_parameter(n).value
         self.lin, self.ang = p('linear_speed'), p('angular_speed')
         self.run, self.hold = p('run_scale'), p('hold_timeout')
+        # 실차 (최대 0.14 m/s): ros2 run dd_teleop wasd_teleop --ros-args -p real:=true
+        self.declare_parameter('real', False)
+        if p('real'):
+            self.lin, self.ang, self.run = 0.08, 0.6, 1.7    # Shift: 0.136 m/s, 1.02 rad/s
 
         self.pub = self.create_publisher(Twist, '/cmd_vel', 10)
         self.cmd = Twist()

@@ -21,6 +21,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, TimerAction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 NODES = [
     # (패키지, 실행파일, 이름, 추가 리매핑)
@@ -37,10 +38,11 @@ NODES = [
 def generate_launch_description():
     params = LaunchConfiguration('params_file')
     log_level = LaunchConfiguration('log_level')
+    sim_time = ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool)
 
     nodes = [
         Node(package=pkg, executable=exe, name=name, output='screen',
-             parameters=[params, {'use_sim_time': True}],
+             parameters=[params, {'use_sim_time': sim_time}],
              arguments=['--ros-args', '--log-level', log_level],
              remappings=remap)
         for pkg, exe, name, remap in NODES
@@ -51,12 +53,13 @@ def generate_launch_description():
         package='nav2_lifecycle_manager', executable='lifecycle_manager',
         name='lifecycle_manager_navigation', output='screen',
         arguments=['--ros-args', '--log-level', log_level],
-        parameters=[{'use_sim_time': True, 'autostart': True,
+        parameters=[{'use_sim_time': sim_time, 'autostart': True,
                      'node_names': [name for _, _, name, _ in NODES]}])]))
 
     return LaunchDescription([
         DeclareLaunchArgument('params_file', default_value=os.path.join(
             get_package_share_directory('dd_nav2'), 'config', 'dd_nav2_params.yaml')),
+        DeclareLaunchArgument('use_sim_time', default_value='true', description='실차는 false'),
         DeclareLaunchArgument('log_level', default_value='info'),
         *nodes,
     ])

@@ -4,7 +4,7 @@
 
 ```
 Raspberry Pi 4
- ├─ 40핀 GPIO UART (/dev/ttyAMA0) ── Waveshare General Driver for Robots (ESP32) ── 모터, IMU
+ ├─ 40핀 GPIO UART (/dev/serial0) ── Waveshare General Driver for Robots (ESP32) ── 모터, IMU
  └─ USB (/dev/dd_lidar)           ── LDROBOT LD19 / D500 라이다 (CP2102, 230400 bps)
 ```
 
@@ -28,19 +28,16 @@ ros2 launch dd_base base.launch.py        # base_driver + ld_lidar
 
 ## 1. Raspberry Pi 4 시리얼 설정 (Ubuntu 24.04)
 
-HAT 을 40핀 헤더에 꽂으면 ESP32 UART 가 GPIO14/15 에 연결된다. Pi 4 는 이 핀이 기본으로 블루투스/mini-UART 라서 바꿔 준다.
+HAT 을 40핀 헤더에 꽂으면 ESP32 UART 가 GPIO14/15 에 연결된다. 이 핀은 `/dev/serial0` (= `ttyS0`) 이다.
+`/boot/firmware/config.txt` 에 `enable_uart=1` 이 있고 `cmdline.txt` 에 `console=serial0,...` 이 없으면 된다.
 
 ```bash
-# /boot/firmware/config.txt 맨 아래에 추가 -> GPIO14/15 = /dev/ttyAMA0 (PL011)
-echo -e "enable_uart=1\ndtoverlay=disable-bt" | sudo tee -a /boot/firmware/config.txt
-# 시리얼 콘솔 끄기: cmdline.txt 에서 console=serial0,115200 제거
-sudo sed -i 's/console=serial0,115200 //' /boot/firmware/cmdline.txt
-sudo usermod -aG dialout $USER
+ls -l /dev/serial0                   # -> ttyS0
+sudo usermod -aG dialout $USER       # 다시 로그인해야 적용
 sudo apt install python3-serial
-sudo reboot
 ```
 
-GPIO 대신 보드의 **ESP32 USB-C 포트**를 Pi USB 에 연결해도 된다. 이 경우 `port:=/dev/ttyUSB0`.
+GPIO 대신 보드의 **ESP32 USB-C 포트**를 연결해도 된다. 이 경우 `port:=/dev/ttyUSB0`.
 (보드의 다른 USB-C 는 **LiDAR 용** CP2102 이다. 헷갈리지 않게 `ls -l /dev/serial/by-id/` 로 확인)
 
 ## 2. 라이다 장치 이름 고정 (udev)
@@ -86,15 +83,41 @@ ros2 launch dd_bringup robot.launch.py
 
 # 노트북에서 (Pi 와 같은 Wi-Fi, 같은 ROS_DOMAIN_ID)
 rviz2 -d $(ros2 pkg prefix dd_slam)/share/dd_slam/rviz/slam.rviz
-ros2 run dd_teleop wasd_teleop
+ros2 run dd_teleop wasd_teleop --ros-args -p real:=true     # 실차 속도
 
-# 지도 저장
-ros2 run nav2_map_server map_saver_cli -f ~/slam_ws/maps/<이름>/map
+# 지도 저장 (SLAM 을 끄기 전에) -> ~/DD_SLAM/maps/room1/map.yaml
+ros2 launch dd_bringup save_map.launch.py name:=room1
 ```
+
+자율주행 (Nav2, 설정: dd_nav2/config/dd_nav2_params_real.yaml):
+
+```bash
+ros2 launch dd_bringup robot.launch.py nav:=true                       # 지도를 만들면서
+ros2 launch dd_bringup robot.launch.py nav:=true map:=room1             # 저장 지도에서. 시작 위치 x:= y:= yaw:=
+ros2 launch dd_bringup robot.launch.py nav:=topic                      # 단순 이동 (nav:=action 도 같음). 장애물을 돌아가지 못하고 앞 12 cm 에서 멈춘다
+```
+
+목표는 노트북 RViz 의 **2D Goal Pose** 로 찍는다. 저장 지도 모드는 지도를 만들기 시작한 자리에 차를 놓고 켠다.
+라이다보다 낮은 물체(약 20 cm 아래)와 계단은 보지 못한다.
+
+## 6. 실차 미션 (여러 자리 순회 + 정밀 주차)
+
+저장 지도로 `robot.launch.py nav:=true map:=room1` 을 띄운 채로:
+
+```bash
+ros2 run dd_mission record_table home      # 출발 자리에 세우고
+ros2 run dd_mission record_table 1         # 면을 정면으로 보고 약 0.4 m 앞에 세우고 (2, 3, ... 도 같게)
+ros2 launch dd_mission mission.launch.py world:=real                  # 순회 + 정밀 주차
+ros2 launch dd_mission mission.launch.py world:=real parking:=false   # 들르기만
+ros2 service call /mission/start std_srvs/srv/Trigger                 # 시작 (/mission/cancel, /mission/home)
+```
+
+위치는 `~/dd_tables.yaml` 에 저장된다. 정밀 주차는 라이다 높이(약 20 cm)에 폭 0.4 m 이상인 평평한 면이 필요하다.
+UI 는 화면이 있는 노트북에서 `ros2 run dd_mission mission_ui`.
 
 Pi 에는 Gazebo 를 설치하지 않아도 된다. 빌드는 필요한 패키지만:
 
 ```bash
 rosdep install --from-paths src --ignore-src -r -y --skip-keys "ros_gz_sim ros_gz_bridge"
-colcon build --symlink-install --packages-up-to dd_bringup
+colcon build --symlink-install --packages-up-to dd_bringup dd_mission
 ```

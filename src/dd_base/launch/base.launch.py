@@ -19,7 +19,7 @@ def generate_launch_description():
     cfg = LaunchConfiguration('params')
     return LaunchDescription([
         DeclareLaunchArgument('params', default_value=params),
-        DeclareLaunchArgument('port', default_value='/dev/ttyAMA0', description='ESP32 HAT 시리얼'),
+        DeclareLaunchArgument('port', default_value='/dev/serial0', description='ESP32 HAT 시리얼'),
         DeclareLaunchArgument('lidar', default_value='true'),
         DeclareLaunchArgument('lidar_port', default_value='/dev/dd_lidar', description='라이다 USB 시리얼'),
         Node(package='dd_base', executable='base_driver', name='base_driver', output='screen',

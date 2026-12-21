@@ -39,5 +39,45 @@ int main() {
   assert(d && decodeSigned(d[0], d[1]) == 0x518);
   rep[7]++;
   assert(!findReply(rep, sizeof(rep), 1, 2) && !findReply(rep, 5, 1, 2));
+  // OLED 화면
+  assert(batteryPercent(12.6f, 3) == 100 && batteryPercent(9.0f, 3) == 0 && batteryPercent(11.1f, 3) == 40);
+  for (float v = 9; v < 12.8f; v += 0.05f) assert(batteryPercent(v, 3) <= batteryPercent(v + 0.05f, 3));
+  ScreenInput in;
+  in.ms = 1000;
+  Screen sc = makeScreen(in);
+  assert(!sc.alarm && !strcmp(sc.state, "STARTING") && sc.pct == -1 && !strcmp(sc.ip, ""));   // 켜지는 중에는 경고 없음
+  in.ms = 6000; in.volt = 0.04f;
+  sc = makeScreen(in);
+  assert(sc.alarm && !strcmp(sc.title, "NO 12V") && !strcmp(sc.volt, "0.0V") && sc.pct == -1);
+  in.ms = 9000;
+  sc = makeScreen(in);
+  assert(!sc.alarm && !strcmp(sc.state, "WAIT ROS") && !strcmp(sc.detail, "SERVO L:-- R:--"));   // 3 초마다 평소 화면
+  in.ms = 6000; in.volt = 12.2f; in.sl = true;
+  assert(!strcmp(makeScreen(in).hint, "CHECK RIGHT WHEEL"));
+  in.sr = true;
+  sc = makeScreen(in);
+  assert(!sc.alarm && sc.pct == 89 && !sc.active && !strcmp(sc.detail, "SERVO L:OK R:OK") && !strcmp(sc.volt, "12.2V"));
+  in.volt = 10.0f;
+  assert(!strcmp(makeScreen(in).title, "LOW BAT"));
+  in.volt = 12.2f; in.rosSeen = in.rosAlive = true; in.lidar = 6;
+  strcpy(in.state, "MISSION"); strcpy(in.ip, "192.168.100.200"); strcpy(in.text, "T2 PARKING");
+  sc = makeScreen(in);
+  assert(!sc.alarm && sc.active && !strcmp(sc.state, "MISSION") && !strcmp(sc.detail, "T2 PARKING"));
+  assert(!strcmp(sc.lidar, "6Hz") && strlen(sc.ip) + strlen(sc.lidar) < 21);      // 긴 IP 와 겹치지 않는다
+  assert(sameScreen(sc, makeScreen(in)));
+  strcpy(in.ip, "192.168.0.34"); strcpy(in.state, "READY");
+  Screen sc2 = makeScreen(in);
+  assert(!strcmp(sc2.lidar, "LDR 6Hz") && !sc2.active && !sameScreen(sc, sc2));
+  in.lidar = 0;
+  sc = makeScreen(in);
+  assert(!strcmp(sc.title, "NO LIDAR") && !strcmp(sc.ip, "192.168.0.34"));        // 경고 화면에도 IP
+  in.lidar = -1;
+  assert(!makeScreen(in).alarm && !strcmp(makeScreen(in).lidar, "LDR --"));       // 라이다 없이 켠 경우
+  in.rosAlive = false;
+  assert(!strcmp(makeScreen(in).title, "ROS LOST"));
+  in.rosSeen = false;
+  sc = makeScreen(in);
+  assert(!strcmp(sc.state, "WAIT ROS") && !strcmp(sc.ip, "192.168.0.34") && !strcmp(sc.lidar, ""));
+  assert(jsonStr("{\"T\":4,\"st\":\"NAV\",\"txt\":\"GOAL 1.4m\"}", "txt", in.text, sizeof(in.text)) && !strcmp(in.text, "GOAL 1.4m"));
   puts("OK");
 }

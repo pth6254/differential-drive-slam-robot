@@ -5,9 +5,11 @@
  *
  * 받는 명령
  *   {"T":13,"X":0.1,"Z":0.3}              속도 (m/s, rad/s). 0.5 초 끊기면 정지
- *   {"T":3,"lineNum":0,"Text":"..."}      OLED 한 줄 (0~3),  {"T":-3} 기본 화면
+ *   {"T":4,"st":"NAV","ip":"192.168.0.34","ldr":6,"txt":"GOAL 1.4m"}
+ *                                         OLED 에 보일 ROS 쪽 정보. 1 초마다 보낸다 (4 초 끊기면 ROS LOST)
+ *   {"T":-3}                              ROS 정상 종료 (OLED 를 WAIT ROS 로)
  *   {"T":136,"cmd":500}                   명령 끊김 정지 시간 (ms, 100~3000)
- *   {"T":910,"wheel_d":0.15,"track":0.35,"idl":1,"idr":2,"dirl":1,"dirr":-1,"vmax":3000}
+ *   {"T":910,"wheel_d":0.15,"track":0.35,"idl":1,"idr":2,"dirl":1,"dirr":-1,"vmax":3000,"cells":3}
  *                                         설정 변경 + 보드에 저장 (필요한 항목만 보내도 된다)
  *   {"T":911}                             설정 조회
  *   {"T":920}                             서보 찾기 (ID 1~20). 바퀴는 멈춘다
@@ -30,12 +32,13 @@ const uint8_t OLED_ADDR = 0x3C, INA219_ADDR = 0x42;
 // ST3215 레지스터
 const uint8_t REG_ID = 5, REG_MODE = 33, REG_TORQUE = 40, REG_ACC = 41, REG_SPEED = 46, REG_LOCK = 55, REG_POS = 56;
 const uint8_t INST_PING = 1, INST_READ = 2, INST_WRITE = 3, INST_SYNC = 0x83, ID_ALL = 0xFE;
-const uint8_t WHEEL_ACC = 20;                   // x100 step/s^2
+const uint8_t WHEEL_ACC = 50;                   // x100 step/s^2 (지름 0.065 m 에서 약 0.25 m/s^2)
 const uint32_t PERIOD_MS = 20;                  // 50 Hz
 
 struct Config {
-  float wheelD = 0.15f, track = 0.35f;          // m. 실측 전 임시값 (시뮬레이션 치수)
-  int idL = 1, idR = 2, dirL = 1, dirR = -1;    // 서보가 마주 보고 달려 한쪽은 반대로 돈다
+  float wheelD = 0.065f, track = 0.19f;         // m. 실측 (바퀴 지름, 바퀴 중앙 간 간격)
+  int idL = 1, idR = 2, dirL = -1, dirR = 1;    // 전진할 때 왼쪽 서보는 - , 오른쪽은 + 로 돈다
+  int cells = 3;                                // 리튬 배터리 직렬 셀 수 (3S: 11.1 V, 완충 12.6 V)
   float vmax = 3000;                            // step/s (ST3215 12 V 무부하 약 45 rpm = 3072)
 } cfg;
 
@@ -50,9 +53,10 @@ struct Wheel {
 } wl, wr;
 
 Preferences prefs;
-Adafruit_SSD1306 oled(128, 32, &Wire, -1, 400000UL, 400000UL);
-bool oledOk = false, oledDirty = true, oledCustom = false;
-char oledLine[4][22];
+Adafruit_SSD1306 oled(128, 64, &Wire, -1, 400000UL, 400000UL);
+bool oledOk = false;
+ScreenInput scr;                                // ROS 가 보낸 정보와 화면에 쓸 값
+uint32_t rosMs = 0;
 
 float cmdV = 0, cmdW = 0;
 uint32_t cmdMs = 0, cmdTimeout = 500;
@@ -240,24 +244,85 @@ void updateGyroBias(const float g[3], bool still) {
 double sq16(float dps) { return (double)dps * 16.4 * dps * 16.4; }
 
 // ================================================================ OLED
-void oledDefault() {
-  oledCustom = false;
-  snprintf(oledLine[0], 22, "dd_hat v1");
-  snprintf(oledLine[1], 22, "SERVO L:%s R:%s", wl.online ? "OK" : "--", wr.online ? "OK" : "--");
-  snprintf(oledLine[2], 22, "IMU:%s", imuAddr ? "OK" : "--");
-  snprintf(oledLine[3], 22, "WAIT ROS");
-  oledDirty = true;
+// 화면이 늦게 켜지거나 나중에 꽂혀도 잡히게 계속 찾는다
+void oledCheck() {
+  bool ack = i2cAck(OLED_ADDR);
+  if (ack && !oledOk && oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR, false, false)) {
+    oled.setTextSize(1);
+    oled.setTextColor(SSD1306_WHITE);
+    oled.setTextWrap(false);
+    oled.setRotation(2);                        // 화면이 거꾸로 달려 있다
+    oledOk = true;
+  } else if (!ack) {
+    oledOk = false;
+  }
+}
+
+// 글자 한 칸은 6 x 8 px (오른쪽 1 px 은 빈칸). size 2 면 12 x 16
+int textWidth(const char *t, int size) { return strlen(t) ? (6 * (int)strlen(t) - 1) * size : 0; }
+
+void drawText(const char *t, int x, int y, int size = 1, uint16_t color = SSD1306_WHITE) {
+  oled.setTextSize(size);
+  oled.setTextColor(color);
+  oled.setCursor(x, y);
+  oled.print(t);
+}
+void drawCenter(const char *t, int y, int size = 1, uint16_t c = SSD1306_WHITE) { drawText(t, (128 - textWidth(t, size)) / 2, y, size, c); }
+void drawRight(const char *t, int y) { drawText(t, 128 - textWidth(t, 1), y); }
+
+void drawBattery(int x, int y, int pct) {       // 22 x 10 px
+  oled.drawRoundRect(x, y, 20, 10, 2, SSD1306_WHITE);
+  oled.fillRect(x + 20, y + 3, 2, 4, SSD1306_WHITE);
+  if (pct > 0) oled.fillRect(x + 2, y + 2, max(1, 16 * pct / 100), 6, SSD1306_WHITE);
 }
 
 void oledFlush() {
-  if (!oledOk || !oledDirty) return;
-  oled.clearDisplay();
-  for (int i = 0; i < 4; i++) {
-    oled.setCursor(0, i * 8);
-    oled.print(oledLine[i]);
+  static Screen shown;
+  static bool drawn = false;
+  if (!oledOk) {
+    drawn = false;
+    return;
   }
+  scr.ms = millis();
+  scr.cells = cfg.cells;
+  scr.sl = wl.online;
+  scr.sr = wr.online;
+  scr.rosAlive = scr.rosSeen && scr.ms - rosMs < 4000;
+  Screen s = makeScreen(scr);
+  if (drawn && sameScreen(s, shown)) return;
+  oled.clearDisplay();
+  if (s.alarm) {
+    // 위: 흰 띠에 경고 삼각형 + 큰 글자
+    int x = (128 - 18 - textWidth(s.title, 2)) / 2;
+    oled.fillRect(0, 0, 128, 23, SSD1306_WHITE);
+    oled.fillTriangle(x, 19, x + 14, 19, x + 7, 3, SSD1306_BLACK);
+    drawText("!", x + 5, 10);
+    drawText(s.title, x + 18, 4, 2, SSD1306_BLACK);
+    drawCenter(s.hint, 32);
+    drawRight(s.volt, 55);
+  } else {
+    // 위: 배터리
+    char pct[6] = "--";
+    if (s.pct >= 0) snprintf(pct, sizeof(pct), "%d%%", s.pct);
+    drawBattery(0, 0, s.pct);
+    drawText(pct, 26, 1);
+    drawRight(s.volt, 1);
+    oled.drawFastHLine(0, 12, 128, SSD1306_WHITE);
+    // 가운데: 상태 (움직이는 중이면 흰 바탕)
+    if (s.active) {
+      int w = textWidth(s.state, 2) + 14;
+      oled.fillRoundRect((128 - w) / 2, 15, w, 21, 4, SSD1306_WHITE);
+    }
+    drawCenter(s.state, 18, 2, s.active ? SSD1306_BLACK : SSD1306_WHITE);
+    drawCenter(s.detail, 40);
+    drawRight(s.lidar, 55);
+  }
+  // 아래: IP (두 화면 공통)
+  oled.drawFastHLine(0, 50, 128, SSD1306_WHITE);
+  drawText(s.ip, 0, 55);
   oled.display();
-  oledDirty = false;
+  shown = s;
+  drawn = true;
 }
 
 // ================================================================ 설정
@@ -270,13 +335,14 @@ void loadConfig() {
   cfg.dirL = prefs.getInt("dirl", cfg.dirL);
   cfg.dirR = prefs.getInt("dirr", cfg.dirR);
   cfg.vmax = prefs.getFloat("vmax", cfg.vmax);
+  cfg.cells = prefs.getInt("cells", cfg.cells);
 }
 
 void printConfig() {
-  Serial.printf("{\"T\":911,\"fw\":\"dd_hat\",\"ver\":1,\"wheel_d\":%.4f,\"track\":%.4f,\"idl\":%d,\"idr\":%d,"
-                "\"dirl\":%d,\"dirr\":%d,\"vmax\":%.0f,\"max_mps\":%.3f,\"imu\":%d,\"oled\":%d}\n",
+  Serial.printf("{\"T\":911,\"fw\":\"dd_hat\",\"ver\":3,\"wheel_d\":%.4f,\"track\":%.4f,\"idl\":%d,\"idr\":%d,"
+                "\"dirl\":%d,\"dirr\":%d,\"vmax\":%.0f,\"max_mps\":%.3f,\"cells\":%d,\"imu\":%d,\"oled\":%d}\n",
                 cfg.wheelD, cfg.track, cfg.idL, cfg.idR, cfg.dirL, cfg.dirR, cfg.vmax,
-                cfg.vmax / STEPS_PER_REV * M_PI * cfg.wheelD, imuAddr != 0, oledOk);
+                cfg.vmax / STEPS_PER_REV * M_PI * cfg.wheelD, cfg.cells, imuAddr != 0, oledOk);
 }
 
 void setConfig(const char *s) {
@@ -289,8 +355,10 @@ void setConfig(const char *s) {
   if (jsonNum(s, "dirl", f)) c.dirL = f;
   if (jsonNum(s, "dirr", f)) c.dirR = f;
   if (jsonNum(s, "vmax", f)) c.vmax = f;
+  if (jsonNum(s, "cells", f)) c.cells = f;
   if (c.wheelD < 0.02f || c.wheelD > 0.5f || c.track < 0.05f || c.track > 1.5f || c.vmax < 100 || c.vmax > 4000 ||
-      c.idL < 1 || c.idL > 253 || c.idR < 1 || c.idR > 253 || c.idL == c.idR || abs(c.dirL) != 1 || abs(c.dirR) != 1) {
+      c.idL < 1 || c.idL > 253 || c.idR < 1 || c.idR > 253 || c.idL == c.idR || abs(c.dirL) != 1 || abs(c.dirR) != 1 ||
+      c.cells < 2 || c.cells > 6) {
     Serial.println("{\"T\":-910,\"err\":\"range\"}");
     return;
   }
@@ -303,6 +371,7 @@ void setConfig(const char *s) {
   prefs.putInt("dirl", c.dirL);
   prefs.putInt("dirr", c.dirR);
   prefs.putFloat("vmax", c.vmax);
+  prefs.putInt("cells", c.cells);
   wl = Wheel();
   wr = Wheel();
   printConfig();
@@ -352,12 +421,15 @@ void handle(const char *s) {
       moving = (a != 0 || b != 0);
       driveWheels();
       break;
-    case 3:
-      if (jsonNum(s, "lineNum", a) && a >= 0 && a < 4 && jsonStr(s, "Text", oledLine[(int)a], 22)) {
-        oledCustom = oledDirty = true;
-      }
+    case 4:
+      jsonStr(s, "st", scr.state, sizeof(scr.state));
+      jsonStr(s, "ip", scr.ip, sizeof(scr.ip));
+      jsonStr(s, "txt", scr.text, sizeof(scr.text));
+      if (jsonNum(s, "ldr", a)) scr.lidar = a;
+      scr.rosSeen = true;
+      rosMs = millis();
       break;
-    case -3: oledDefault(); break;
+    case -3: scr.rosSeen = false; break;
     case 136:
       if (jsonNum(s, "cmd", a)) cmdTimeout = constrain((int)a, 100, 3000);
       break;
@@ -403,19 +475,13 @@ void setup() {
   loadConfig();
   Wire.begin(I2C_SDA, I2C_SCL, 400000);
   Wire.setTimeOut(10);
-  if (i2cAck(OLED_ADDR)) oledOk = oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR, false, false);
-  if (oledOk) {
-    oled.setTextSize(1);
-    oled.setTextColor(SSD1306_WHITE);
-    oled.setTextWrap(false);
-  }
   imuInit();
-  oledDefault();
+  oledCheck();
   printConfig();
 }
 
 void loop() {
-  static uint32_t lastTick = 0, lastRetry = 0, lastOled = 0;
+  static uint32_t lastTick = 0, lastRetry = 0, lastOled = 0, lastOledCheck = 0;
   readSerial();
   uint32_t now = millis();
 
@@ -427,10 +493,8 @@ void loop() {
 
   if (now - lastRetry >= 500 && !(wl.online && wr.online)) {
     lastRetry = now;
-    bool l = wl.online, r = wr.online;
-    if (!l) wl.online = wheelInit(cfg.idL);
-    if (!r) wr.online = wheelInit(cfg.idR);
-    if (!oledCustom && (l != wl.online || r != wr.online)) oledDefault();
+    if (!wl.online) wl.online = wheelInit(cfg.idL);
+    if (!wr.online) wr.online = wheelInit(cfg.idR);
   }
 
   if (now - lastTick >= PERIOD_MS) {
@@ -441,6 +505,10 @@ void loop() {
     sendFeedback(now);
   }
 
+  if (now - lastOledCheck >= 2000) {
+    lastOledCheck = now;
+    oledCheck();
+  }
   if (now - lastOled >= 200) {
     lastOled = now;
     oledFlush();
@@ -457,7 +525,11 @@ void sendFeedback(uint32_t now) {
   }
   uint8_t b[2];
   if (i2cRead(INA219_ADDR, 0x02, b, 2)) {       // 버스 전압 4 mV/LSB
-    n += snprintf(out + n, sizeof(out) - n, ",\"v\":%d", (int)lroundf(((b[0] << 8 | b[1]) >> 3) * 0.4f));
+    float v = ((b[0] << 8 | b[1]) >> 3) * 0.004f;
+    n += snprintf(out + n, sizeof(out) - n, ",\"v\":%d", (int)lroundf(v * 100));
+    scr.volt = scr.volt < 0 || fabsf(v - scr.volt) > 2 ? v : scr.volt + (v - scr.volt) * 0.02f;   // 화면용 (약 1 초 평균)
+  } else {
+    scr.volt = -1;
   }
   float a[3], g[3];
   if (imuRead(a, g)) {
