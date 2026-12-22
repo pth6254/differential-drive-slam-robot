@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>DD 로봇 조작</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#1c2733;--sub:#5c6b7a;--line:#d3dbe3;--main:#1766c2;--soft:#e6f0fb;--stop:#c62828;--ok:#1f7a3d;--bad:#c62828}
+@media(prefers-color-scheme:dark){:root{--bg:#12181f;--card:#1c252f;--ink:#e8edf2;--sub:#a3b3c2;--line:#36434f;--main:#4b93e6;--soft:#223548;--stop:#d84343;--ok:#5cc480;--bad:#ff8a80}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Noto Sans KR",sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:6px 14px}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}button:disabled{opacity:.45;cursor:default}
+.main{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+header{display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+#status{flex:1;min-width:0}#title{font-weight:700;font-size:16px}#chips{display:flex;flex-wrap:wrap;gap:0 12px;font-size:13px;color:var(--sub)}
+.ok{color:var(--ok)}.bad{color:var(--bad);font-weight:600}.sub{color:var(--sub);font-size:13px;margin:6px 0}
+#stop{background:var(--stop);border-color:var(--stop);color:#fff;font-weight:700;font-size:19px;min-height:54px;padding:0 26px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px}
+#mapbox{position:relative;min-height:0;overflow:hidden;background:#cdcdcd}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#banner{position:absolute;left:10px;right:70px;top:10px;background:#12181fe0;color:#fff;border-radius:10px;padding:8px 12px;font-size:14px;pointer-events:none}
+#banner.err{background:#a61e1ef0}
+#zoom{position:absolute;right:10px;top:10px;display:grid;gap:8px}#zoom button{width:48px;height:48px;padding:0;font-size:20px;box-shadow:0 1px 4px #0004}#zoom #zcar,#zoom #zfit{font-size:13px}
+#zcar.on{background:var(--main);color:#fff}
+#goalbar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:8px;box-shadow:0 2px 10px #0005}
+#goalbar span{flex:1;font-size:13px}#go{font-size:16px;min-height:48px}
+#panel{background:var(--card);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;border-bottom:1px solid var(--line)}#tabs button{flex:1;border:0;border-radius:0;background:none;border-bottom:3px solid transparent;color:var(--sub)}
+#tabs button[aria-selected=true]{border-color:var(--main);color:var(--ink);font-weight:700}
+.tab{padding:12px;overflow:auto;flex:1;min-height:0}
+.row{display:flex;gap:8px;align-items:center;margin-top:8px}.row>select,.row>input[type=text]{flex:1;min-width:0}
+.big{width:100%;min-height:58px;font-size:16px;text-align:left;margin-top:8px;display:block}.big small{display:block;font-weight:400;opacity:.85;font-size:12.5px}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}.card h2{font-size:15px;margin:0 0 4px}
+#drive{display:flex;gap:14px;align-items:center;flex-direction:column}
+#stick{position:relative;width:200px;height:200px;border-radius:50%;background:var(--soft);border:2px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;flex:none;cursor:grab}
+#stick i{position:absolute;font-style:normal;color:var(--sub);font-size:13px;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px;border-radius:50%;background:var(--main);box-shadow:0 2px 8px #0005;pointer-events:none}
+#stick.off{opacity:.4}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;flex:1;padding:6px 10px}.seg button[aria-pressed=true]{background:var(--main);color:#fff}
+#side{width:100%}
+#zones div,#placeList div{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:4px 0}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;max-height:240px;overflow:auto;margin:8px 0 0}
+#login{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-items:center;padding:20px}#login form{display:grid;gap:10px;width:min(320px,100%)}
+@media(max-width:800px){
+ main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ #panel{border-left:0;border-top:1px solid var(--line);max-height:46dvh}#tabs button{min-height:40px}
+ .tab{padding:10px}#drive{flex-direction:row}#stick{width:158px;height:158px}#knob{width:62px;height:62px;margin:-31px}.kbd{display:none}
+}
+@media(max-width:800px) and (max-height:560px){main{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:none}#panel{max-height:none}}
+.chk{display:flex;gap:8px;align-items:center;min-height:36px;font-size:14px}.chk input{min-height:0;width:20px;height:20px}
+#places{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}#places button{flex:none}
+.map{border-top:1px solid var(--line);padding:8px 0}.map .row{margin-top:4px}.map button{flex:1;padding:6px 4px}.map b{overflow-wrap:anywhere}
+#goalbar{flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="login" hidden><form id="loginForm"><h1 style="font-size:20px;margin:0">DD 로봇 조작</h1><label for="pin">PIN 번호</label>
+<input id="pin" inputmode="numeric" autocomplete="off"><button class="main">접속</button><div id="loginMsg" class="bad" role="alert"></div></form></div>
+<header><div id="status"><div id="title">연결 중</div><div id="chips"></div></div><button id="stop">정지</button></header>
+<main>
+<div id="mapbox"><canvas id="cv" aria-label="지도"></canvas>
+ <div id="banner" role="status" hidden></div>
+ <div id="zoom"><button id="zin" aria-label="확대">+</button><button id="zout" aria-label="축소">−</button><button id="zcar" aria-label="차 따라가기">차</button><button id="zfit" aria-label="지도 전체 보기">전체</button></div>
+ <div id="goalbar" hidden><span id="goalText"></span><button id="goCancel">취소</button><button id="asPlace" hidden>장소로 저장</button><button id="next" hidden>다음 후보</button><button id="go" class="main">여기로 이동</button></div>
+</div>
+<div id="panel">
+ <div id="tabs" role="tablist"><button role="tab" data-tab="run">주행</button><button role="tab" data-tab="zone">구역</button><button role="tab" data-tab="maps">지도</button><button role="tab" data-tab="more">더보기</button></div>
+ <div class="tab" id="t-run">
+  <div id="external" class="card" hidden><p class="bad" style="margin:0">다른 창에서 켠 로봇 프로그램이 있습니다. 끄고 나서 여기서 켜세요.</p><button id="killall" class="big">모두 종료</button></div>
+  <div id="moved" class="card" hidden><p id="movedText" class="bad" style="margin:0 0 8px"></p><button data-locate class="big main" style="text-align:center">내 위치 찾기</button><button id="movedOk" class="big" style="text-align:center">옮기지 않았음</button></div>
+  <div id="startBox">
+   <div class="card"><h2>저장된 지도에서 자율주행</h2><div class="row"><select id="map" aria-label="지도"></select><button data-start="nav" class="main">시작</button></div><label id="updBox" class="chk"><input type="checkbox" id="upd" checked> 새로운 곳 이어 그리기</label></div>
+   <button class="big" data-start="drive">수동 조종<small>지도 없이 조종만. 켜지는 데 약 10초</small></button>
+   <button class="big" data-start="slam">새 지도 만들기<small>직접 몰면서 지도를 그립니다</small></button>
+   <button class="big" data-start="explore">새 지도 만들며 자율주행<small>그려진 곳 안에서 목표를 찍어 넓혀 갑니다</small></button>
+   <button class="big" id="back" hidden>돌아가기</button>
+  </div>
+  <div id="places" hidden></div>
+  <div id="drive">
+   <div id="stick" role="application" aria-label="조종 스틱"><i style="left:50%;top:6px;transform:translateX(-50%)">전진</i><i style="left:50%;bottom:6px;transform:translateX(-50%)">후진</i><i style="left:8px;top:50%;transform:translateY(-50%)">좌</i><i style="right:8px;top:50%;transform:translateY(-50%)">우</i><div id="knob"></div></div>
+   <div id="side"><div class="seg" id="speed" role="group" aria-label="속도"><button data-v="slow">천천히</button><button data-v="normal">보통</button><button data-v="fast">빠르게</button></div>
+    <p class="sub">손을 떼면 멈춥니다. 장애물은 직접 보고 피하세요.</p><p class="sub kbd">키보드: W A S D (Q E 대각선), 스페이스 = 정지</p>
+    <div class="row"><button id="change" style="flex:1">다른 모드</button><button id="off" style="flex:1">로봇 끄기</button></div></div>
+  </div>
+ </div>
+ <div class="tab" id="t-zone" hidden>
+  <p class="sub" style="margin-top:0" id="zoneHelp"></p>
+  <div id="zoneForm"><div class="row"><input type="text" id="zoneName" placeholder="이름 (예: 계단 앞)" aria-label="구역 이름" maxlength="30"><button id="zUndo">한 점 취소</button></div>
+  <div class="row"><button id="zKeep" class="main" style="flex:1">진입 금지로 저장</button></div>
+  <div class="row"><button id="zSlow" style="flex:1">감속으로 저장</button><input id="zPct" type="number" min="10" max="100" value="50" style="width:78px" aria-label="속도 퍼센트">%</div></div>
+  <div id="zones" style="margin-top:12px"></div>
+ </div>
+ <div class="tab" id="t-maps" hidden>
+  <div class="card"><h2>지도 저장</h2><p class="sub" id="saveHelp"></p><div class="row"><input type="text" id="saveName" placeholder="영문 이름 (예: room3)" aria-label="저장할 지도 이름" maxlength="40"><button id="save" class="main">저장</button></div></div>
+  <div class="card"><h2>저장된 지도</h2><div id="mapList"></div></div>
+  <div class="card"><h2>잘못 찍힌 점 지우기</h2><p class="sub" id="eraseHelp"></p><div class="row"><button id="eUndo" style="flex:1">한 점 취소</button><button id="erase" class="main" style="flex:2">이 안의 검은 점 지우기</button></div><button id="eBack" class="big" style="text-align:center" hidden>처음 지도로 되돌리기</button></div>
+  <div class="card"><h2 id="placeTitle">장소</h2><div id="placeList"></div></div>
+  <details class="card" id="trashBox"><summary>휴지통</summary><div id="trash"></div></details>
+ </div>
+ <div class="tab" id="t-more" hidden>
+  <div class="card"><h2>차 위치 맞추기</h2><p class="sub" id="poseHelp"></p><button data-locate class="big main" style="text-align:center">내 위치 찾기</button><button id="pose" class="big" style="text-align:center">지도에 직접 찍기</button></div>
+  <details class="card" id="logBox"><summary>실행 기록</summary><pre id="log"></pre></details>
+ </div>
+</div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),all=q=>[...document.querySelectorAll(q)];
+const mem={get(k){try{return localStorage.getItem(k)||''}catch(e){return''}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let pin=mem.get('dd_pin');const client=Math.random().toString(36).slice(2)+Date.now().toString(36);
+let S=null,info={maps:[],external:0},online=false,fails=0,tab='run',choosing=false,note=null;
+let view=null,img=null,geo=null,shown='',follow=true,zones={keepout:[],speed:[]},zonesFor='',poly=[],target=null,posing=false,sent=null,drag=null;
+let places=[],lib={maps:[],trash:[]};
+let found=[],pick=0,body=[],sure=false,searching=false;            // 내 위치 찾기: 후보, 고른 번호, 차 기준 라이다 점
+
+class ApiError extends Error{}
+async function api(path,body){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),path==='/api/drive'?1500:path==='/api/locate'?60000:8000);
+  try{
+    const r=await fetch(path,{method:body?'POST':'GET',headers:{'X-DD-Pin':pin},body:body?JSON.stringify(body):undefined,signal:c.signal});
+    if(r.status===401){const j=await r.json();login(pin?j.error:'');throw new ApiError(j.error)}
+    if(!r.ok)throw new ApiError((await r.json()).error);
+    return r.headers.get('Content-Type').startsWith('image/')?{blob:await r.blob(),info:JSON.parse(r.headers.get('X-Map-Info'))}:await r.json();
+  }finally{clearTimeout(t)}
+}
+const why=e=>e instanceof ApiError?e.message:'Pi와 연결되지 않아 전달하지 못했습니다';
+async function act(path,body,done){try{await api(path,body);say(done||'');return true}catch(e){say(why(e),true);return false}}
+function say(text,err){note=text?{text,err:!!err,until:Date.now()+(err?7000:4000)}:null;render()}
+function login(msg){$('login').hidden=false;$('loginMsg').textContent=msg||'';$('pin').focus()}
+$('loginForm').onsubmit=e=>{e.preventDefault();pin=$('pin').value.trim();mem.set('dd_pin',pin);$('login').hidden=true;refreshInfo()};
+
+// ---------------------------------------------------------------- 상태
+async function poll(){
+  if($('login').hidden)try{S=await api('/api/state');online=true;fails=0}catch(e){if(++fails>1)online=false}
+  render();if(follow)center();draw();loadMap();setTimeout(poll,online?250:1000);
+}
+async function refreshInfo(){try{info=await api('/api/info');fillMaps()}catch(e){}render()}
+setInterval(()=>{if($('login').hidden&&online&&!document.hidden)refreshInfo()},4000);
+function fillMaps(){
+  const s=$('map');if([...s.options].map(o=>o.value).join()===info.maps.map(m=>m.name).join())return;
+  const want=s.value||mem.get('dd_map')||'room2';s.replaceChildren(...info.maps.map(m=>new Option(m.name,m.name)));
+  s.value=info.maps.some(m=>m.name===want)?want:(info.maps[0]||{}).name||'';
+}
+const on=()=>!!(S&&S.running),navMode=()=>on()&&(S.mode==='nav'||S.mode==='explore'),drawing=()=>on()&&(S.mode==='slam'||S.mode==='explore'||S.extend);
+const mapName=()=>!S?'':S.running?(S.map||''):$('map').value;
+function chip(text,cls){const d=document.createElement('span');d.textContent=text;d.className=cls||'';return d}
+function text2(e,t){if(e.textContent!==t)e.textContent=t}
+function text(id,t){if($(id).textContent!==t)$(id).textContent=t}
+const erasing=()=>tab==='maps'&&online&&!on()&&!S.busy&&!!$('map').value;
+function banner(){
+  if(!$('login').hidden)return null;
+  if(!online)return{text:S||fails>1?'Pi와 연결이 끊겼습니다. 다시 연결하는 중입니다':'연결 중',err:true};
+  if(note&&note.until>Date.now())return note;
+  if(S.busy)return{text:S.busy+'…'};
+  if(searching)return{text:'라이다를 지도 전체와 비교하는 중입니다. 차를 움직이지 마세요'};
+  if(posing&&found.length)return{text:sure?'위치를 찾았습니다. 보라색 점이 벽과 겹치면 [이 위치가 맞음]을 누르세요':found.length>1?`비슷한 곳이 ${found.length}곳입니다. [다음 후보]로 비교해 실제 위치를 고르세요`:'확실하지 않습니다. 보라색 점이 벽과 겹치는지 꼭 확인하세요'};
+  if(posing)return{text:target?'화살표 끝의 동그라미를 끌어 차가 보는 방향에 맞춘 뒤 [이 위치가 맞음]을 누르세요':'지도에서 차가 실제로 있는 곳을 누르세요'};
+  if(S.died)return{text:'로봇 프로그램이 저절로 꺼졌습니다. 더보기의 실행 기록을 확인하세요',err:true};
+  if(!on())return S.message?{text:S.message,err:S.message.startsWith('실패')}:null;
+  if(S.message.startsWith('실패'))return{text:S.message,err:true};
+  if(S.battery!==null&&S.battery<6)return{text:'12 V 전원이 꺼져 있어 바퀴가 움직이지 않습니다',err:true};
+  if(S.uptime>12&&!S.wheels)return{text:'바퀴 신호가 없습니다. 12 V 전원과 연결을 확인하세요',err:true};
+  if(S.uptime>12&&!S.lidar)return{text:'라이다 신호가 없습니다. USB 연결을 확인하세요',err:true};
+  if(S.moved)return{text:S.map?'차가 옮겨진 것 같습니다. [내 위치 찾기]를 누르세요':'차가 옮겨진 것 같습니다. 그리던 지도가 어긋났을 수 있습니다',err:true};
+  if(S.place==='bad')return{text:'화면의 위치가 실제와 다른 것 같습니다. [내 위치 찾기]를 누르세요',err:true};
+  if(S.place==='unsure')return{text:'위치를 확인하지 못했습니다. 빨간 점이 벽과 겹치는지 보세요',err:true};
+  if(erasing())return{text:poly.length?`지울 곳을 둘러싸게 누르세요 (${poly.length}점)`:'지도를 확대한 뒤, 지울 검은 점을 둘러싸게 3곳 이상 누르세요'};
+  if(tab==='zone'&&mapName())return{text:'구역의 모서리를 둘레 순서대로 3곳 이상 누르세요'};
+  if(navMode()&&!S.nav_ready)return{text:`자율주행 준비 중 ${S.uptime}초 (보통 30~60초). 수동 조종은 지금도 됩니다`};
+  if(S.place==='checking')return{text:'라이다로 위치를 확인하는 중입니다 (약 10초). 차를 움직이지 마세요'};
+  if(S.nav_text)return{text:S.nav_text,err:S.nav_text.startsWith('이동 실패')};
+  if(navMode())return{text:'지도에서 갈 곳을 누르세요'};
+  return null;
+}
+function render(){
+  const run=on(),busy=!S||!!S.busy,b=banner();
+  $('banner').hidden=!b;if(b){text('banner',b.text);$('banner').classList.toggle('err',!!b.err)}
+  text('title',!online?'연결 끊김':run?S.mode_text+(S.map?` · ${S.map}`:''):S.busy||'로봇 꺼짐');
+  const c=[];
+  if(online&&run){
+    c.push(S.battery===null?chip('배터리 —'):S.battery<6?chip('12 V 꺼짐','bad'):chip(`배터리 ${S.battery.toFixed(1)} V`,S.battery<10.5?'bad':'ok'));
+    c.push(chip(S.wheels?'바퀴 정상':'바퀴 —',S.wheels?'ok':S.uptime>12?'bad':''),chip(S.lidar?'라이다 정상':'라이다 —',S.lidar?'ok':S.uptime>12?'bad':''));
+    if(navMode())c.push(chip(S.nav_active?'이동 중':S.nav_ready?'자율주행 준비됨':'자율주행 준비 중',S.nav_ready?'ok':''));
+  }
+  $('chips').replaceChildren(...c);
+  if(!run)choosing=false;
+  const ext=!run&&!busy&&info.external>0;$('external').hidden=!ext;
+  $('startBox').hidden=(run&&!choosing)||ext;$('back').hidden=!choosing;$('drive').hidden=!run||choosing;
+  all('[data-start]').forEach(x=>x.disabled=busy||!online||(x.dataset.start==='nav'&&!$('map').value));
+  $('off').disabled=$('change').disabled=$('killall').disabled=busy||!online;
+  const can=run&&online&&!busy;$('stick').classList.toggle('off',!can);if(!can&&(held.size||stick))release();
+  all('#tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===tab));
+  for(const t of['run','zone','maps','more'])$('t-'+t).hidden=t!==tab;
+  const zn=mapName();$('zoneForm').hidden=!zn;text('zoneHelp',zn?`지도 ${zn}의 구역입니다. 찍은 점 ${poly.length}개`:'구역은 저장된 지도에서만 만들 수 있습니다. 지도를 먼저 저장하세요.');
+  $('zKeep').disabled=$('zSlow').disabled=poly.length<3;$('zUndo').disabled=!poly.length;
+  const sel=info.maps.find(m=>m.name===$('map').value);$('updBox').hidden=!(sel&&sel.extend);
+  $('places').hidden=!(run&&S.mode==='nav'&&!choosing);
+  text('eraseHelp',erasing()?`지금 보이는 지도 ${$('map').value}에서 지웁니다. 실제 벽은 지우지 마세요.`+(sel&&sel.extend?' 이 지도는 [이어 그리기]를 끄고 켤 때만 지운 것이 반영됩니다.':''):'로봇을 끈 뒤에 쓸 수 있습니다.');
+  $('erase').disabled=!erasing()||poly.length<3;$('eUndo').disabled=!erasing()||!poly.length;const cur=lib.maps.find(m=>m.name===$('map').value);$('eBack').hidden=!(erasing()&&cur&&cur.edited);
+  const canPose=run&&!busy&&S.mode==='nav'&&S.lidar&&!!S.pose&&(S.extend||S.nav_ready);if(!canPose&&posing)endPose();
+  $('pose').disabled=!canPose||searching;text('pose',posing?'그만두기':'지도에 직접 찍기');all('[data-locate]').forEach(x=>{x.disabled=!canPose||searching;text2(x,searching?'찾는 중…':'내 위치 찾기');x.hidden=x.parentNode.id==='moved'&&!(S&&S.map)});
+  const off=run&&!S.moved&&(S.place==='bad'||S.place==='unsure');$('moved').hidden=!run||!(S.moved||off);
+  text('movedText',!off?'차가 옮겨진 것 같습니다. 위치를 다시 맞춰야 목표로 갈 수 있습니다.':S.place==='bad'?'차가 화면에 나온 곳과 다른 곳에 있는 것 같습니다. 위치를 맞춰야 목표로 갈 수 있습니다.':'라이다가 지도와 잘 맞지 않아 위치를 확인하지 못했습니다. 빨간 점이 벽과 겹치는지 보세요.');text('movedOk',off?'지금 위치가 맞음':'옮기지 않았음');
+  text('poseHelp',canPose?'차를 들어 옮겼거나, 빨간 점(라이다)이 벽과 어긋날 때 씁니다.'+(S.extend?' 이 지도는 위치를 맞추면 로봇을 다시 켭니다(약 1분).':''):'저장된 지도로 자율주행을 켜고 준비된 뒤에 쓸 수 있습니다.');
+  $('save').disabled=!drawing()||busy;text('saveHelp',drawing()?'지금까지 그린 지도를 저장합니다. 끄기 전에 저장하세요.':'지도를 그리는 중에 쓸 수 있습니다.');
+  if(target&&!posing&&!(navMode()&&S.nav_ready))target=null;
+  $('goalbar').hidden=!target;if(target){text('go',posing?'이 위치가 맞음':'여기로 이동');$('next').hidden=!posing||found.length<2;$('asPlace').hidden=posing||!!target.place||!S.map;text('goalText',target.place?target.place:posing?(found.length?`후보 ${pick+1}/${found.length} · 일치 ${Math.round(found[pick][3]*100)}%`:''):'화살표 끝을 끌면 도착 방향이 바뀝니다')}
+}
+all('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;poly=[];if(tab==='maps')loadLib();target=null;endPose();render();draw()});
+$('map').onchange=()=>{mem.set('dd_map',$('map').value);poly=[];loadMap();render()};
+$('stop').onclick=()=>{release();target=null;endPose();act('/api/stop',{},'정지했습니다')};
+const lose=()=>!drawing()||confirm('저장하지 않은 지도는 사라집니다. 계속할까요?');
+all('[data-start]').forEach(b=>b.onclick=()=>{if(!lose())return;choosing=false;follow=true;act('/api/start',{mode:b.dataset.start,map:$('map').value,update:$('upd').checked})});
+$('change').onclick=()=>{choosing=true;render()};$('back').onclick=()=>{choosing=false;render()};
+$('off').onclick=()=>{if(lose())act('/api/shutdown',{})};
+$('killall').onclick=()=>{if(confirm('다른 창에서 켠 로봇 프로그램까지 모두 종료할까요?'))act('/api/shutdown',{all:true}).then(refreshInfo)};
+$('save').onclick=()=>{
+  const name=$('saveName').value.trim(),old=info.maps.some(m=>m.name===name);
+  if(old&&!confirm(`'${name}' 지도를 덮어쓸까요? 직전 지도는 previous 폴더에 남습니다.`+(S.map===name?'':' 좌표가 달라지므로 이 지도의 구역은 비워집니다.')))return;
+  act('/api/save_map',{name,overwrite:old});
+};
+$('logBox').ontoggle=async()=>{if($('logBox').open)try{const r=await api('/api/log');$('log').textContent='[켜고 꺼진 기록]\n'+(r.events||'없음')+'\n[로봇 프로그램]\n'+(r.log.replace(/\x1b\[[0-9;]*m/g,'')||'없음');$('log').scrollTop=0}catch(e){}};
+
+// ---------------------------------------------------------------- 조종
+const DIR={w:[1,0],s:[-1,0],a:[0,1],d:[0,-1],q:[1,1],e:[1,-1]},held=new Set();let stick=null,moving=false,sending=false,seq=Date.now(),speed=mem.get('dd_speed')||'normal';
+function paintSpeed(){all('#speed button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===speed))}paintSpeed();
+all('#speed button').forEach(b=>b.onclick=()=>{speed=b.dataset.v;mem.set('dd_speed',speed);paintSpeed()});
+const clamp=v=>Math.max(-1,Math.min(1,v));
+function command(){if(stick)return stick;let v=0,w=0;held.forEach(k=>{v+=DIR[k][0];w+=DIR[k][1]});return[clamp(v),clamp(w)]}
+async function sendDrive(){
+  const[v,w]=command();if(!v&&!w&&!moving)return;
+  if(sending&&(v||w))return;                       // 앞 신호의 답을 기다린다. 정지는 기다리지 않는다
+  moving=!!(v||w);sending=true;
+  try{await api('/api/drive',{v,w,speed,client,seq:++seq})}catch(e){say(why(e),true)}finally{sending=false}
+}
+setInterval(sendDrive,100);
+function knob(){const[v,w]=command(),r=$('stick').clientWidth/2-$('knob').clientWidth/2;$('knob').style.transform=`translate(${-w*r}px,${-v*r}px)`}
+function release(){held.clear();stick=null;knob();sendDrive()}
+function move(e){
+  const r=$('stick').getBoundingClientRect(),R=r.width/2-$('knob').clientWidth/2;let x=(e.clientX-r.left-r.width/2)/R,y=-(e.clientY-r.top-r.height/2)/R;
+  const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}
+  if(n<.15)x=y=0;else{if(Math.abs(x)<Math.abs(y)*.27)x=0;if(Math.abs(y)<Math.abs(x)*.27)y=0}   // 거의 똑바로 밀면 똑바로 간다
+  stick=[+y.toFixed(2),+(-x).toFixed(2)];knob();
+}
+const st=$('stick');let finger=null;
+st.onpointerdown=e=>{e.preventDefault();if(finger!==null||st.classList.contains('off'))return;finger=e.pointerId;st.setPointerCapture(finger);move(e);sendDrive()};
+st.onpointermove=e=>{if(e.pointerId===finger&&stick)move(e)};
+st.onpointerup=st.onpointercancel=st.onlostpointercapture=e=>{if(e.pointerId===finger){finger=null;release()}};
+st.oncontextmenu=e=>e.preventDefault();
+const typing=e=>e.target.matches&&e.target.matches('input,select,textarea');
+const keyOf=e=>/^Key[WASDQE]$/.test(e.code)?e.code[3].toLowerCase():null;     // 자판 위치라서 한글 상태에서도 된다
+addEventListener('keydown',e=>{
+  if(typing(e)||!$('login').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)$('stop').onclick();return}
+  const k=keyOf(e);if(k&&on()&&!S.busy){e.preventDefault();if(!e.repeat){held.add(k);knob();sendDrive()}}
+});
+addEventListener('keyup',e=>{if(e.code==='Space'&&!typing(e))e.preventDefault();const k=keyOf(e);if(k&&held.delete(k)){knob();sendDrive()}});
+addEventListener('blur',release);addEventListener('pagehide',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
+
+// ---------------------------------------------------------------- 지도
+const cv=$('cv'),cx=cv.getContext('2d');let mapBusy=false,mapT=0,fitted='';
+async function loadMap(){
+  if(!online||!S||mapBusy)return;
+  const live=S.running,name=live?'':$('map').value,want=live?`live${S.map_version}`:`file:${name}`;
+  if(want!==shown&&(live?S.has_map:name)&&!(live&&shown.startsWith('live')&&Date.now()-mapT<1500)){
+    mapBusy=true;
+    try{const r=await api('/api/map'+(name?'?name='+encodeURIComponent(name):'')),b=await createImageBitmap(r.blob);img=b;geo=r.info;shown=want;mapT=Date.now();if(!live&&fitted!==name){fitView();fitted=name}if(live)fitted=''}catch(e){}
+    mapBusy=false;draw();
+  }else if(live&&!S.has_map&&!shown.startsWith('live')){img=geo=null;shown='live-none'}
+  const zn=mapName();if(zn!==zonesFor){zonesFor=zn;loadZones();loadPlaces()}
+}
+async function loadZones(){
+  const n=zonesFor;zones={keepout:[],speed:[]};if(n)try{const z=await api('/api/zones?name='+encodeURIComponent(n));if(n===zonesFor)zones=z}catch(e){zonesFor=''}
+  const rows=[];for(const kind of['keepout','speed'])zones[kind].forEach((z,index)=>{
+    const d=document.createElement('div'),t=document.createElement('span'),b=document.createElement('button');
+    t.textContent=(kind==='keepout'?'진입 금지: ':`감속 ${z.percent}%: `)+(z.name||'');b.textContent='삭제';
+    b.onclick=async()=>{if(confirm(`'${z.name||'구역'}' 구역을 삭제할까요?`)){await act('/api/zone_delete',{map:n,kind,index,name:z.name||''},'구역을 삭제했습니다');loadZones()}};
+    d.append(t,b);rows.push(d)});
+  $('zones').replaceChildren(...rows);draw();
+}
+function size(){const w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}return[w,h,d]}
+function fitView(){const[w,h]=size();view=geo?{x:geo.ox+geo.w*geo.res/2,y:geo.oy+geo.h*geo.res/2,s:Math.min(w/(geo.w*geo.res),h/(geo.h*geo.res))*.95}:{x:0,y:0,s:80}}
+function center(){if(!on()||!S.pose||drag||target||tab==='zone')return;const[w,h]=size();if(!view)fitView();if(view.s<Math.min(w,h)/9)view.s=Math.min(w,h)/6;view.x=S.pose[0];view.y=S.pose[1]}   // 차 둘레 약 6 m
+const toS=(x,y)=>{const[w,h]=size();return[w/2+(x-view.x)*view.s,h/2-(y-view.y)*view.s]},toW=(a,b)=>{const[w,h]=size();return[view.x+(a-w/2)/view.s,view.y-(b-h/2)/view.s]};
+function shape(p,fill,line){if(!p.length)return;cx.beginPath();p.forEach((q,i)=>{const[a,b]=toS(...q);i?cx.lineTo(a,b):cx.moveTo(a,b)});if(fill){cx.closePath();cx.fillStyle=fill;cx.fill()}cx.strokeStyle=line;cx.lineWidth=3;cx.stroke()}
+function arrow(p,color,r){const[a,b]=toS(p[0],p[1]);cx.save();cx.translate(a,b);cx.rotate(-p[2]);cx.beginPath();cx.moveTo(r*1.5,0);cx.lineTo(-r,r);cx.lineTo(-r*.5,0);cx.lineTo(-r,-r);cx.closePath();cx.fillStyle=color;cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke();cx.restore()}
+const HANDLE=62,tip=()=>{const[a,b]=toS(target[0],target[1]);return[a+HANDLE*Math.cos(target[2]),b-HANDLE*Math.sin(target[2])]};
+function endPose(){posing=false;target=null;found=[];body=[]}
+function showFound(i){pick=i;target=found[i].slice(0,3);follow=false;const[w,h]=size();if(!view)fitView();view.x=target[0];view.y=target[1];view.s=Math.min(w,h)/10;render();draw()}   // 둘레 약 10 m
+async function locate(){
+  if(searching)return;endPose();searching=true;render();
+  try{const r=await api('/api/locate',{});found=r.found;body=r.points;sure=r.sure;posing=true;searching=false;showFound(0)}catch(e){searching=false;say(why(e),true)}
+}
+function draw(){
+  if(!view)fitView();const[w,h,d]=size();cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);
+  if(img&&geo){const[a,b]=toS(geo.ox,geo.oy+geo.h*geo.res);cx.imageSmoothingEnabled=false;cx.drawImage(img,a,b,geo.w*geo.res*view.s,geo.h*geo.res*view.s)}
+  if(mapName()){const z=(p,f,l)=>shape(p.concat([p[0]]),f,l);zones.speed.forEach(q=>z(q.points,'#f5a62344','#b36b00'));zones.keepout.forEach(q=>z(q.points,'#d32f2f44','#b71c1c'))}
+  if(on()){
+    cx.fillStyle='#d32f2f';if(!body.length)S.scan.forEach(p=>{const[a,b]=toS(...p);cx.fillRect(a-2,b-2,4,4)});
+    shape(S.path,null,'#1f7a3d');if(sent&&S.nav_active)arrow(sent,'#1f7a3d',10);
+    if(S.pose)arrow(S.pose,'#1766c2',Math.max(11,.12*view.s));
+  }
+  if(mapName()){cx.font='600 13px system-ui,sans-serif';places.forEach(p=>{const[a,b]=toS(p.x,p.y);arrow([p.x,p.y,p.yaw],'#00796b',8);cx.lineWidth=4;cx.strokeStyle='#fff';cx.strokeText(p.name,a+13,b+4);cx.fillStyle='#004d40';cx.fillText(p.name,a+13,b+4)})}
+  if(poly.length){shape(poly,poly.length>2?'#7b1fa244':null,'#7b1fa2');poly.forEach(p=>{const[a,b]=toS(...p);cx.beginPath();cx.arc(a,b,7,0,7);cx.fillStyle='#7b1fa2';cx.fill()})}
+  if(target&&body.length){const[X,Y,q]=target,c=Math.cos(q),s=Math.sin(q);cx.fillStyle='#7b1fa2';body.forEach(([u,v])=>{const[a,b]=toS(X+c*u-s*v,Y+s*u+c*v);cx.fillRect(a-2,b-2,5,5)})}
+  if(target){const c=posing?'#7b1fa2':'#1f7a3d',[a,b]=toS(target[0],target[1]),[x,y]=tip();cx.beginPath();cx.moveTo(a,b);cx.lineTo(x,y);cx.strokeStyle=c;cx.lineWidth=4;cx.stroke();cx.beginPath();cx.arc(x,y,13,0,7);cx.fillStyle='#fff';cx.fill();cx.stroke();arrow(target,c,13)}
+  $('zcar').classList.toggle('on',follow);
+}
+function tap(p){
+  if(tab==='zone'){if(mapName())poly.push(p)}
+  else if(erasing())poly.push(p)
+  else if(posing)target=[...p,target?target[2]:S.pose?S.pose[2]:0];
+  else if(navMode()){if(!S.nav_ready)say('자율주행이 아직 준비되지 않았습니다',true);else{const q=S.pose;target=[...p,q?Math.atan2(p[1]-q[1],p[0]-q[0]):0]}}
+  render();draw();
+}
+$('go').onclick=async()=>{const[x,y,yaw]=target;if(posing){if(S.extend&&!confirm('이 위치에서 로봇을 다시 켭니다. 저장하지 않은 새 부분은 사라집니다. 계속할까요?'))return;if(await act('/api/pose',{x,y,yaw,found:body.length>0},S.extend?'이 위치에서 다시 켭니다':'위치를 맞췄습니다. 빨간 점이 벽과 겹치는지 보세요'))endPose()}else if(await act('/api/goal',{x,y,yaw})){sent=[x,y,yaw];target=null}render();draw()};
+$('next').onclick=()=>showFound((pick+1)%found.length);all('[data-locate]').forEach(b=>b.onclick=locate);$('movedOk').onclick=()=>{if(S.moved)act('/api/moved_ok',{});else if(confirm('빨간 점이 벽과 겹치고, 화살표가 실제 방향과 같습니까? 틀리면 차가 엉뚱한 곳으로 갑니다.'))act('/api/place_ok',{})};
+$('goCancel').onclick=()=>{if(found.length)endPose();target=null;render();draw()};
+$('pose').onclick=()=>{const p=!posing;endPose();posing=p;render();draw()};
+const at=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},pts=new Map();
+function zoomAt(f,a,b){const p=toW(a,b);view.s=Math.max(4,Math.min(600,view.s*f));const q=toW(a,b);view.x+=p[0]-q[0];view.y+=p[1]-q[1];draw()}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=at(e);pts.set(e.pointerId,p);if(pts.size>1){drag=null;return}
+  drag={from:p,last:p,moved:false,turn:!!target&&Math.hypot(p[0]-tip()[0],p[1]-tip()[1])<32}};
+cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;const p=at(e),old=pts.get(e.pointerId);pts.set(e.pointerId,p);
+  if(pts.size===2){const o=[...pts].find(q=>q[0]!==e.pointerId)[1];follow=follow&&!!S&&on();zoomAt(Math.hypot(p[0]-o[0],p[1]-o[1])/Math.max(1,Math.hypot(old[0]-o[0],old[1]-o[1])),(p[0]+o[0])/2,(p[1]+o[1])/2);return}
+  if(!drag)return;if(Math.hypot(p[0]-drag.from[0],p[1]-drag.from[1])>8)drag.moved=true;
+  if(drag.turn){const[a,b]=toS(target[0],target[1]);target[2]=Math.atan2(b-p[1],p[0]-a)}
+  else if(drag.moved){follow=false;view.x-=(p[0]-drag.last[0])/view.s;view.y+=(p[1]-drag.last[1])/view.s}
+  drag.last=p;draw()};
+cv.onpointercancel=e=>{pts.delete(e.pointerId);drag=null};
+cv.onpointerup=e=>{pts.delete(e.pointerId);const g=drag;drag=null;if(g&&!g.moved&&!g.turn&&S)tap(toW(...g.from))};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),...at(e))},{passive:false});
+const mid=()=>{const[w,h]=size();return[w/2,h/2]};$('zin').onclick=()=>zoomAt(1.4,...mid());$('zout').onclick=()=>zoomAt(1/1.4,...mid());
+$('zfit').onclick=()=>{follow=false;fitView();draw()};$('zcar').onclick=()=>{follow=!follow;if(follow&&view){view.s=0;center();if(!view.s)fitView()}draw()};new ResizeObserver(()=>draw()).observe($('mapbox'));
+// ---------------------------------------------------------------- 장소
+async function loadPlaces(){const n=mapName();places=[];if(n)try{const r=await api('/api/places?name='+encodeURIComponent(n));if(n===mapName())places=r.places}catch(e){}paintPlaces();draw()}
+function btn(label,fn,cls){const b=document.createElement('button');b.textContent=label;b.onclick=fn;if(cls)b.className=cls;return b}
+function paintPlaces(){
+  $('places').replaceChildren(btn('+ 지금 위치 저장',()=>addPlace({here:true})),...places.map(p=>btn(p.name,()=>{if(!S.nav_ready)return say('자율주행이 아직 준비되지 않았습니다',true);endPose();target=[p.x,p.y,p.yaw];target.place=p.name;follow=false;view.x=p.x;view.y=p.y;render();draw()})));
+  text('placeTitle',mapName()?`장소 · ${mapName()}`:'장소');
+  $('placeList').replaceChildren(...(places.length?places.map(p=>{const d=document.createElement('div'),t=document.createElement('span');t.textContent=p.name;d.append(t,btn('삭제',async()=>{if(confirm(`'${p.name}' 장소를 삭제할까요?`)){await act('/api/place_delete',{map:mapName(),name:p.name},'장소를 삭제했습니다');loadPlaces()}}));return d}):[Object.assign(document.createElement('p'),{className:'sub',textContent:'저장된 지도로 자율주행을 켜고, 주행 탭의 [+ 지금 위치 저장]을 누르거나 지도를 눌러 [장소로 저장]을 누르세요.'})]));
+}
+async function addPlace(where){
+  const map=mapName(),name=(prompt('장소 이름 (예: 책상 앞)')||'').trim();if(!name)return;
+  const overwrite=places.some(p=>p.name===name);if(overwrite&&!confirm(`'${name}' 장소의 위치를 바꿀까요?`))return;
+  if(await act('/api/place_add',{map,name,overwrite,...where},`장소를 저장했습니다: ${name}`)){target=null;loadPlaces();render()}
+}
+$('asPlace').onclick=()=>addPlace({x:target[0],y:target[1],yaw:target[2]});
+// ---------------------------------------------------------------- 지도 관리
+async function loadLib(){try{lib=await api('/api/maps')}catch(e){say(why(e),true)}paintLib();render()}
+async function lib_(path,body,done,pickMap){if(await act(path,body,done)){await refreshInfo();if(pickMap)$('map').value=pickMap;mem.set('dd_map',$('map').value);await loadLib();poly=[];shown='';zonesFor='?';loadMap()}}
+function paintLib(){
+  const live=n=>on()&&S.map===n;
+  $('mapList').replaceChildren(...lib.maps.map(m=>{
+    const d=document.createElement('div'),b=document.createElement('b'),p=document.createElement('p'),r=document.createElement('div');d.className='map';r.className='row';p.className='sub';b.textContent=m.name+(live(m.name)?' (사용 중)':'');
+    p.textContent=m.broken?'파일이 손상되어 읽을 수 없습니다':`${m.date} · ${m.size[0]} × ${m.size[1]} m · ${m.extend?'이어 그리기 가능':'고정 지도'} · 장소 ${m.places} · 구역 ${m.zones}`;
+    const see=btn('보기',()=>{$('map').value=m.name;$('map').onchange();render()}),ren=btn('이름 변경',()=>{const n=(prompt('새 이름 (영문, 숫자, _, -)',m.name)||'').trim();if(n&&n!==m.name)lib_('/api/map_rename',{map:m.name,new:n},'이름을 바꿨습니다',n)}),del=btn('삭제',()=>{if(confirm(`'${m.name}' 지도를 휴지통으로 옮길까요? 휴지통에서 복구할 수 있습니다.`))lib_('/api/map_delete',{map:m.name},'휴지통으로 옮겼습니다')});
+    see.disabled=on();ren.disabled=del.disabled=live(m.name);r.append(see,ren,del);d.append(b,p,r);return d}));
+  $('trash').replaceChildren(...(lib.trash.length?lib.trash.map(t=>{const d=document.createElement('div'),b=document.createElement('b'),r=document.createElement('div');d.className='map';r.className='row';b.textContent=`${t.name} (${t.date} 삭제)`;
+    r.append(btn('복구',()=>lib_('/api/map_restore',{id:t.id},'복구했습니다',t.name)),btn('완전히 삭제',()=>{if(confirm(`'${t.name}' 지도를 완전히 삭제할까요? 되돌릴 수 없습니다.`))lib_('/api/map_purge',{id:t.id},'완전히 삭제했습니다')}));d.append(b,r);return d}):[Object.assign(document.createElement('p'),{className:'sub',textContent:'비어 있습니다'})]));
+}
+$('eUndo').onclick=()=>{poly.pop();render();draw()};
+$('erase').onclick=()=>{if(confirm('고른 곳 안의 검은 점을 빈 곳으로 바꿀까요? 실제 벽이나 가구를 지우면 차가 부딪힐 수 있습니다.'))lib_('/api/map_erase',{map:$('map').value,points:poly},'지웠습니다')};
+$('eBack').onclick=()=>{if(confirm('지운 점을 모두 되돌릴까요?'))lib_('/api/map_undo',{map:$('map').value},'처음 지도로 되돌렸습니다')};
+async function addZone(kind){
+  try{await api('/api/zone_add',{map:mapName(),kind,points:poly,name:$('zoneName').value.trim(),percent:Number($('zPct').value)});poly=[];$('zoneName').value='';say('구역을 저장했습니다');loadZones()}catch(e){say(why(e),true)}
+}
+$('zKeep').onclick=()=>addZone('keepout');$('zSlow').onclick=()=>addZone('speed');$('zUndo').onclick=()=>{poly.pop();render();draw()};
+if(!pin)login('');else refreshInfo();
+render();poll();
+</script>
+</body>
+</html>
