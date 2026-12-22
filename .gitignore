@@ -3,7 +3,7 @@
 #   - 빌드 결과물 (각자 colcon build 로 다시 만든다)
 #   - 실행 중 생기는 기록 / 녹화 파일 (크고, 다시 만들 수 있다)
 #   - 개인 설정 / 비밀 정보
-# 올리는 것: src/ 의 소스·설정·launch·URDF·메시·world, maps/ 의 지도, 문서
+# 올리는 것: src/ 의 소스·설정·launch·URDF·메시·world, maps/three_tables (시뮬레이션 지도), 문서
 # ============================================================
 
 # ---- colcon 빌드 결과 ----
@@ -25,7 +25,7 @@ venv/
 *.mcap
 *.bag
 rosbag2_*/
-# Cartographer 상태 파일 (지도는 map_saver 로 저장한 maps/*/map.{pgm,yaml} 만 올린다)
+# Cartographer 상태 파일 (이어 그리기용, 용량이 큼)
 *.pbstream
 core
 core.*
@@ -48,5 +48,6 @@ CLAUDE.local.md
 *.orig
 *.rej
 
-# ---- 웹 화면의 지도 휴지통 ----
-maps/.trash/
+# ---- 실제 공간의 지도 (공개 저장소에 올리지 않음). 시뮬레이션 지도만 예외 ----
+/maps/*
+!/maps/three_tables/
