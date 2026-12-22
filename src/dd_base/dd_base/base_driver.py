@@ -115,6 +115,7 @@ class BaseDriver(Node):
         self.rx_buf = b''
         self.bad_lines = 0
         self.voltage = None
+        self.bat_time = 0.0
         self.scan_count = 0
         self.oled_msg = ''
         self.lidar_seen = False
@@ -147,10 +148,12 @@ class BaseDriver(Node):
         if serial is None:
             raise RuntimeError('pyserial 이 없습니다: sudo apt install python3-serial')
         try:
-            return serial.Serial(self.port, self.baud, timeout=0)
+            # exclusive: 드라이버가 둘 켜지면 보드 신호를 나눠 읽어 둘 다 망가진다 -> 두 번째는 여기서 실패시킨다
+            return serial.Serial(self.port, self.baud, timeout=0, exclusive=True)
         except serial.SerialException as e:
             raise RuntimeError(
                 f'{self.port} 를 열지 못했습니다: {e}\n'
+                '  - 이미 켜진 robot.launch.py 가 있으면 먼저 Ctrl-C 로 끄기 (확인: pgrep -af base_driver)\n'
                 '  - Pi 4 GPIO UART: raspi-config 에서 serial console 끄고 serial port 켜기\n'
                 '  - 권한: sudo usermod -aG dialout $USER (재로그인)') from e
 
@@ -215,11 +218,14 @@ class BaseDriver(Node):
 
         self.publish_imu(m, stamp)
         if 'v' in m:
-            bat = BatteryState()
-            bat.header.stamp = stamp
-            bat.voltage = self.voltage = float(m['v']) / 100.0
-            bat.present = True
-            self.bat_pub.publish(bat)
+            self.voltage = float(m['v']) / 100.0
+            if time.monotonic() - self.bat_time >= 0.5:       # 2 Hz 면 충분하다 (Pi 부하)
+                self.bat_time = time.monotonic()
+                bat = BatteryState()
+                bat.header.stamp = stamp
+                bat.voltage = self.voltage
+                bat.present = True
+                self.bat_pub.publish(bat)
 
         ms = m.get('ms')
         if ms is not None:

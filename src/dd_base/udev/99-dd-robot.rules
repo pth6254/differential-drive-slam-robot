@@ -1,7 +1,7 @@
 # dd 로봇 장치 이름 고정
 #   sudo cp 99-dd-robot.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
 #
-# 라이다 (LDROBOT LD19 / D500, CP2102 USB-UART) -> /dev/dd_lidar
+# 라이다 (YDLIDAR G4 또는 LDROBOT LD19, CP2102 USB-UART) -> /dev/dd_lidar
 #   ESP32 HAT 은 GPIO UART(/dev/serial0) 로 쓰므로 CP2102 는 라이다 하나뿐이다.
 #   ESP32 도 USB 로 연결한다면 둘 다 CP2102 라 구분이 안 되므로 아래 KERNELS 방식(USB 포트 위치)으로 바꾼다.
 SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="dd_lidar", MODE="0666"

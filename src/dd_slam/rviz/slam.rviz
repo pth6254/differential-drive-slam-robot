@@ -32,6 +32,22 @@ Visualization Manager:
         Value: /local_costmap/costmap
       Color Scheme: costmap
       Alpha: 0.5
+    - Class: rviz_default_plugins/Map
+      Name: Keepout Zones          # 진입 금지 구역 (zones.yaml). 없으면 경고만 뜨고 무시됨
+      Enabled: true
+      Topic:
+        Value: /keepout_filter_mask
+        Durability Policy: Transient Local
+      Color Scheme: costmap
+      Alpha: 0.5
+    - Class: rviz_default_plugins/Map
+      Name: Speed Zones            # 감속 구역 (칸 값 = 그 구역의 최고 속도 %)
+      Enabled: true
+      Topic:
+        Value: /speed_filter_mask
+        Durability Policy: Transient Local
+      Color Scheme: raw
+      Alpha: 0.4
     - Class: rviz_default_plugins/Path
       Name: Global Plan
       Enabled: true
@@ -101,6 +117,10 @@ Visualization Manager:
     - Class: rviz_default_plugins/SetGoal
       Topic:
         Value: /goal_pose
+    - Class: rviz_default_plugins/PublishPoint   # zones draw 에서 구역 꼭짓점 찍기 (/clicked_point)
+      Single click: true
+      Topic:
+        Value: /clicked_point
   Value: true
   Views:
     Current:

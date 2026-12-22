@@ -30,7 +30,7 @@ options = {
   -- ===== 주기 =====
   lookup_transform_timeout_sec = 0.2,
   submap_publish_period_sec = 0.3,
-  pose_publish_period_sec = 5e-3,
+  pose_publish_period_sec = 50e-3,   -- 20 Hz. 200 Hz (5e-3) 는 TF 를 받는 모든 노드의 CPU 를 쓴다
   trajectory_publish_period_sec = 30e-3,
   rangefinder_sampling_ratio = 1.,
   odometry_sampling_ratio = 1.,
@@ -63,5 +63,9 @@ TRAJECTORY_BUILDER_2D.use_online_correlative_scan_matching = false
 TRAJECTORY_BUILDER_2D.ceres_scan_matcher.translation_weight = 10.
 TRAJECTORY_BUILDER_2D.ceres_scan_matcher.rotation_weight = 60.
 TRAJECTORY_BUILDER_2D.motion_filter.max_angle_radians = math.rad(0.1)
+
+-- ===== 저장 지도에 이어 그리기 (robot.launch.py map:=<이름>) =====
+-- 시작 위치를 알려 주므로 그 근처(7 m, 30도)에서만 옛 지도와 맞춘다. 지도 전체를 뒤지면 비슷한 복도에 잘못 붙을 수 있다.
+POSE_GRAPH.global_constraint_search_after_n_seconds = 1e6
 
 return options

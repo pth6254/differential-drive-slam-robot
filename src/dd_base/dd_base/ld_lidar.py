@@ -75,8 +75,8 @@ def parse_packet(p):
 
 class LdLidar(Node):
 
-    def __init__(self):
-        super().__init__('ld_lidar')
+    def __init__(self, name='ld_lidar'):
+        super().__init__(name)
         p = self.declare_parameter
         self.port = p('port', '/dev/dd_lidar').value
         self.baud = p('baud', 230400).value
@@ -94,7 +94,7 @@ class LdLidar(Node):
         if serial is None:
             raise RuntimeError('pyserial 이 없습니다: sudo apt install python3-serial')
         try:
-            self.ser = serial.Serial(self.port, self.baud, timeout=0)
+            self.ser = serial.Serial(self.port, self.baud, timeout=0, exclusive=True)   # 두 번 켜지면 실패시킨다
         except serial.SerialException as e:
             raise RuntimeError(f'{self.port} 를 열지 못했습니다: {e}\n'
                                '  - ls -l /dev/serial/by-id/  로 장치 확인\n'

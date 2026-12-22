@@ -32,6 +32,7 @@ setup(
             'base_driver = dd_base.base_driver:main',
             'serial_probe = dd_base.serial_probe:main',
             'ld_lidar = dd_base.ld_lidar:main',
+            'yd_lidar = dd_base.yd_lidar:main',
         ],
     },
 )

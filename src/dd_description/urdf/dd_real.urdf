@@ -40,12 +40,12 @@
     <origin xyz="0 -0.095 0"/><axis xyz="0 1 0"/>
   </joint>
 
-  <!-- 라이다: 바퀴 축에서 앞 0.045. 높이는 3층 위라고 가정 (스캔면 약 0.03 위). 장착 각도는 base.yaml angle_offset_deg -->
+  <!-- 라이다 (YDLIDAR G4): 바퀴 축에서 앞 0.037 (2026-12-21 주행 기록으로 계산), 스캔면은 바닥에서 0.205 (실측). 장착 각도는 base.yaml angle_offset_deg -->
   <link name="laser_link">
-    <visual><origin xyz="0 0 -0.012"/><geometry><cylinder radius="0.019" length="0.035"/></geometry><material name="lidar"/></visual>
+    <visual><origin xyz="0 0 -0.01"/><geometry><cylinder radius="0.036" length="0.04"/></geometry><material name="lidar"/></visual>
   </link>
   <joint name="laser_joint" type="fixed">
     <parent link="base_link"/><child link="laser_link"/>
-    <origin xyz="0.045 0 0.1675"/>
+    <origin xyz="0.037 0 0.1725"/>
   </joint>
 </robot>

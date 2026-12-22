@@ -6,7 +6,7 @@ base_driver:
     baud: 115200
     startup_cmds: ['']          # 시작할 때 보낼 JSON. 예: ['{"T":131,"cmd":1}']
 
-    wheel_separation: 0.19      # 실측 (m, 바퀴 중앙 간). 펌웨어의 track 과 같은 값으로
+    wheel_separation: 0.20      # m. 자로 잰 값은 0.19, 회전 주행 보정값은 0.20 (2026-12-21, IMU 와 라이다로 비교). 펌웨어의 track 과 같은 값으로
     odom_scale: 0.01            # odl/odr cm -> m. 바퀴 지름은 펌웨어의 wheel_d 로 맞춘다
     invert_left: false
     invert_right: false
@@ -27,7 +27,20 @@ base_driver:
     oled: true                  # HAT OLED(I2C) 에 IP / 라이다 / 위치 / 자율주행 / 미션 표시
     oled_period: 1.0
 
-# LDROBOT LD19 / D500 라이다 (Pi USB 직결, CP2102 230400 bps)
+# YDLIDAR G4 라이다 (Pi USB 직결, CP2102 230400 bps). base.launch.py lidar_model:=g4 (기본)
+yd_lidar:
+  ros__parameters:
+    port: /dev/dd_lidar
+    baud: 230400
+    frame_id: laser_link
+    topic: scan
+    range_min: 0.12             # m
+    range_max: 12.0             # m
+    reverse: true               # 라이다는 시계방향 -> ROS 반시계방향
+    angle_offset_deg: -90.0     # 라이다 0도가 로봇 오른쪽을 본다 (2026-12-21 주행 기록으로 계산, 오차 약 1도)
+    angle_resolution_deg: 0.5   # 720 칸
+
+# LDROBOT LD19 / D500 라이다 (예전 것). lidar_model:=ld19
 ld_lidar:
   ros__parameters:
     port: /dev/dd_lidar         # udev/99-dd-robot.rules 설치 후. 설치 전엔 /dev/ttyUSB0

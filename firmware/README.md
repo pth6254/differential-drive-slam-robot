@@ -24,7 +24,7 @@ $P --send '{"T":501,"raw":1,"new":2}'      # 오른쪽 서보 1 -> 2
 ## 치수 / 방향 (보드에 저장된다. 다시 업로드할 필요 없음)
 
 ```bash
-$P --send '{"T":910,"wheel_d":0.065,"track":0.19}'  # 실측값 (m, 기본값). track 은 base.yaml wheel_separation 과 같게
+$P --send '{"T":910,"wheel_d":0.065,"track":0.20}'  # 이 차의 값 (m). track 기본값은 0.19 (자로 잰 값), 0.20 은 회전 주행 보정값. track 은 base.yaml wheel_separation 과 같게
 $P --send '{"T":910,"dirl":-1,"dirr":1}'            # 기본값. 전진 명령에 뒤로 가면 둘 다 뒤집는다
 $P --send '{"T":911}'                               # 확인. max_mps 가 낼 수 있는 최고 속도
 ```

@@ -47,3 +47,6 @@ CLAUDE.local.md
 .DS_Store
 *.orig
 *.rej
+
+# ---- 웹 화면의 지도 휴지통 ----
+maps/.trash/
