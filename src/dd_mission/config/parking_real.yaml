@@ -32,12 +32,25 @@ parking_controller:
     done_yaw_deg: 2.0
     done_hold: 1.5
 
-    max_time: 90.0
+    max_time: 150.0
     undock_distance: 0.40
     maneuver_angle_deg: 15.0
     maneuver_min: 0.03
     maneuver_max: 0.12
     max_maneuvers: 8
+
+    # 가르친 자리 정위치 (track: teach). record_table <번호> --dock 으로 저장. object_pre_gap, object_tol_* 를 함께 쓴다
+    dock_dir: ~/dd_docks
+    work_time: 5.0             # 정차 후 물러나기 전에 서 있는 시간 [s]
+
+    # 물체 앞 정위치 (track: object). 앞면이 평평하고 바닥에서 20 cm 보다 높은 물체. 간격은 위의 target_gap
+    object_pre_gap: 0.35       # 물체를 정면으로 맞추는 준비 위치에서의 간격 [m]
+    object_width_min: 0.06     # 이 폭의 앞면만 물체로 본다 [m]. 실제 물체에 맞춰 좁히면 잘못 고르지 않는다
+    object_width_max: 0.60
+    object_tol_dist: 0.010     # 완료 판정: 거리 / 좌우 [m] / 각도
+    object_tol_lat: 0.015
+    object_tol_yaw_deg: 2.0
+    object_max_retries: 3
 
     quiet_time: 0.6
     quiet_timeout: 6.0

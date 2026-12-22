@@ -145,6 +145,6 @@ def generate_launch_description():
                               description='비우면 parking.yaml, 실제 차는 parking_real.yaml'),
         DeclareLaunchArgument('ui', default_value='auto', description='Qt 미션 UI: auto | true | false'),
         DeclareLaunchArgument('parking', default_value='true', description='정밀 주차기 (실습 5) 를 띄움'),
-        DeclareLaunchArgument('track', default_value='expert', description='주차 트랙: expert | beginner'),
+        DeclareLaunchArgument('track', default_value='expert', description='주차 트랙: expert | beginner | object (물체 앞) | teach (가르친 자리)'),
         OpaqueFunction(function=setup),
     ])

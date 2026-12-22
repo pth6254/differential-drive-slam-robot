@@ -16,6 +16,6 @@ mission_action_client:
     # 주행 0.10 m/s, 주차 0.05 m/s 로 느리므로 시간을 넉넉히
     progress_timeout: 25.0
     progress_move: 0.35
-    parking_timeout: 100.0
+    parking_timeout: 160.0
     undock_timeout: 45.0
     home_timeout: 240.0

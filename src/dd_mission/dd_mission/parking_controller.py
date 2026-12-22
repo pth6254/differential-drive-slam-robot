@@ -9,10 +9,14 @@ PARKED / 실패 / /park/cancel 이면 Twist 0 을 보낸 뒤 발행을 멈춘다
     /park/start  (dd_interfaces/srv/Park)  주차 시작. 끝나면 응답 (success, final_distance, final_theta_deg, ...)
     /park/cancel (std_srvs/srv/Trigger)    즉시 정지
     /park/status (std_msgs/String, JSON)   10 Hz: phase, gap, theta, active
+    /park/object (geometry_msgs/PoseStamped)  track:=object 일 때 보이는 물체 앞면의 중심과 방향 (base_footprint).
+                                          멈춘 뒤에도 계속 나오므로 로봇팔이 남은 오차를 보정하는 데 쓸 수 있다
 
-두 트랙 (파라미터 track)
+트랙 (파라미터 track)
     beginner : 정면 근접 정지. 로봇 앞면 ~ 테이블 면 간격이 target_gap(0.15 m) 가 되면 정지. 각도는 안 맞춤.
     expert   : 옆면 평행 주차. 로봇 왼쪽 옆면(바퀴 바깥) ~ 테이블 면 간격 target_gap, 차체를 면과 평행하게.
+    object   : 물체 앞면의 가운데를 정면으로 보고 target_gap 에 선다. 거리, 좌우, 각도를 모두 맞춘다 (object_dock.py)
+    teach    : 가르친 자리에 정위치. record_table <번호> --dock 으로 저장한 주변 모양에 맞춘다 (teach_dock.py)
 
 거리 정의 (dd 로봇에 맞춘 것)
     가이드 예시는 '라이다 중심 ~ 면' 15 cm 지만 dd 는 라이다가 몸체 중심선 위에 있고 반폭이 0.20 m 라
@@ -40,7 +44,9 @@ import time
 import numpy as np
 import rclpy
 from dd_interfaces.srv import Park
-from geometry_msgs.msg import Twist
+from dd_mission.object_dock import ObjectDock
+from dd_mission.teach_dock import TeachDock
+from geometry_msgs.msg import PoseStamped, Twist
 from nav_msgs.msg import Odometry
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.node import Node
@@ -93,7 +99,9 @@ class ParkingController(Node):
     def __init__(self):
         super().__init__('parking_controller')
         P = self.declare_parameter
-        P('track', 'expert')               # expert | beginner
+        P('track', 'expert')               # expert | beginner | object | teach
+        P('dock_dir', '~/dd_docks')        # teach: record_table --dock 이 저장한 폴더
+        P('work_time', 0.0)                # object, teach: undock 때 물러나기 전에 이만큼 서 있는다 [s] (로봇팔 작업 자리)
         P('target_gap', 0.15)              # 목표 간격 [m]
         P('half_width', 0.20)              # 로봇 중심 ~ 옆면(바퀴 바깥) [m]
         P('half_length', 0.27)             # 로봇 중심 ~ 앞면(범퍼) [m]
@@ -127,6 +135,11 @@ class ParkingController(Node):
         P('maneuver_min', 0.03)
         P('maneuver_max', 0.12)
         P('max_maneuvers', 8)
+        # track:=object (설명은 object_dock.py)
+        obj = {'pre_gap': 0.35, 'width_min': 0.06, 'width_max': 0.60, 'tol_dist': 0.010, 'tol_lat': 0.015,
+               'tol_yaw_deg': 2.0, 'max_retries': 3}
+        for k, v in obj.items():
+            P('object_' + k, v)
         P('quiet_time', 0.6)               # /cmd_vel 이 이만큼 조용하면 시작 [s]
         P('quiet_timeout', 6.0)
         P('log_file', '~/.ros/dd_parking_log.csv')
@@ -137,11 +150,17 @@ class ParkingController(Node):
             'rotate_clearance', 'body_half_length', 'body_rear_length', 'body_half_width', 'wheel_half_length', 'max_time', 'undock_distance',
             'roi_front_min', 'roi_front_half', 'roi_side_half', 'undock_search', 'sensor_timeout',
             'maneuver_angle_deg', 'maneuver_min', 'maneuver_max', 'max_maneuvers',
-            'quiet_time', 'quiet_timeout')}
+            'quiet_time', 'quiet_timeout', 'dock_dir', 'work_time')}
+        self.docking = self.cfg['track'] in ('object', 'teach')
+        self.dock = (TeachDock if self.cfg['track'] == 'teach' else ObjectDock)(target_gap=self.cfg['target_gap'], half_length=self.cfg['half_length'],
+                               v_max=self.cfg['v_max'], w_max=self.cfg['w_max'], **{k: p('object_' + k) for k in obj})
+        self.dock_msg = ''
+        self.dock_final = (float('nan'), float('nan'))
         self.log_file = os.path.expanduser(p('log_file'))
 
         self.cmd_pub = self.create_publisher(Twist, 'cmd_vel', 10)
         self.status_pub = self.create_publisher(String, 'park/status', 10)
+        self.object_pub = self.create_publisher(PoseStamped, 'park/object', 10)
         self.create_subscription(LaserScan, 'scan', self.on_scan, 10)
         self.create_subscription(Odometry, 'odom', self.on_odom, 20)
         self.create_subscription(Twist, 'cmd_vel', self.on_cmd, 20)
@@ -182,6 +201,17 @@ class ParkingController(Node):
                 self.get_logger().info(f'라이다 위치 (base_footprint 기준): x={self.laser[0]:.3f} y={self.laser[1]:.3f}')
             except Exception:  # noqa: BLE001
                 pass
+        # teach 는 계산이 무거워 맞추는 동안만 돌린다
+        if self.laser is not None and (self.cfg['track'] == 'object' or
+                                       (self.cfg['track'] == 'teach' and self.active and self.phase == 'OBJECT')):
+            f = self.dock.add_scan(Time.from_msg(msg.header.stamp).nanoseconds * 1e-9,
+                                   self.points(5.0 if self.cfg['track'] == 'teach' else None))
+            if f is not None and self.cfg['track'] == 'object':
+                o = PoseStamped()
+                o.header.stamp, o.header.frame_id = msg.header.stamp, 'base_footprint'
+                o.pose.position.x, o.pose.position.y = f[0], f[1]
+                o.pose.orientation.z, o.pose.orientation.w = math.sin(f[2] / 2), math.cos(f[2] / 2)
+                self.object_pub.publish(o)
 
     def on_odom(self, msg):
         self.odom_rx = time.monotonic()
@@ -189,6 +219,8 @@ class ParkingController(Node):
         yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
         self.odom = (msg.pose.pose.position.x, msg.pose.pose.position.y, yaw,
                      msg.twist.twist.linear.x, msg.twist.twist.angular.z)
+        self.odom_t = Time.from_msg(msg.header.stamp).nanoseconds * 1e-9
+        self.dock.add_odom(self.odom_t, *self.odom[:3])
 
     def on_cmd(self, msg):
         if not self.publishing:
@@ -199,14 +231,14 @@ class ParkingController(Node):
         return self.active and self.phase not in ('WAIT_QUIET',)
 
     # ================================================================ 측정 (ROI -> 직선 피팅 -> 오차)
-    def points(self):
-        """스캔 -> base_footprint 좌표 점들 (roi_range 이내)."""
+    def points(self, limit=None):
+        """스캔 -> base_footprint 좌표 점들 (limit [m] 이내, 기본은 roi_range + 0.6)."""
         s, L = self.scan, self.laser
         if s is None or L is None:
             return None
         r = np.asarray(s.ranges, dtype=float)
         a = s.angle_min + np.arange(len(r)) * s.angle_increment + L[2]
-        ok = np.isfinite(r) & (r > s.range_min) & (r < self.cfg['roi_range'] + 0.6)
+        ok = np.isfinite(r) & (r > s.range_min) & (r < (limit or self.cfg['roi_range'] + 0.6))
         r, a = r[ok], a[ok]
         return np.stack([L[0] + r * np.cos(a), L[1] + r * np.sin(a)], axis=1)
 
@@ -274,6 +306,15 @@ class ParkingController(Node):
         if self.active:
             res.success, res.message = False, '이미 동작 중'
             return res
+        if self.cfg['track'] == 'teach':
+            path = os.path.join(os.path.expanduser(self.cfg['dock_dir']), f'dock_{req.table_id}.npz')
+            try:
+                self.dock.load(np.load(path)['points'])
+            except (OSError, KeyError, ValueError):
+                res.success = False
+                res.message = f'가르친 자리가 없습니다: {path} (record_table {req.table_id} --dock 으로 저장)'
+                self.get_logger().warn(res.message)
+                return res
         self.get_logger().info(f'===== Table {req.table_id} 정밀 주차 시작 (track={self.cfg["track"]}) =====')
         await self.begin('park', req.table_id, 'WAIT_QUIET')    # control() 이 끝나면 채운다
         ok, msg = self.result
@@ -290,7 +331,8 @@ class ParkingController(Node):
             res.success, res.message = False, '이미 동작 중'
             return res
         self.get_logger().info('===== 주차 자리 빠져나오기 (undock) =====')
-        await self.begin('undock', getattr(self, 'table', 0), 'UNDOCK_CHECK')
+        await self.begin('undock', getattr(self, 'table', 0),
+                         'UNDOCK_OBJECT' if self.docking else 'UNDOCK_CHECK')
         res.success, res.message = self.result
         return res
 
@@ -327,7 +369,10 @@ class ParkingController(Node):
             # Nav2 가 /cmd_vel 을 다 멈췄는지 확인 (가이드 5.7 '동시 발행 충돌 방지')
             quiet_for = now - (self.last_cmd_rx if self.last_cmd_rx is not None else self.phase_t)
             if quiet_for >= cfg['quiet_time'] and self.odom and self.laser:
-                self.set_phase('BEGINNER' if cfg['track'] == 'beginner' else 'FRONT_ALIGN')
+                if self.docking:
+                    self.dock.reset()
+                    self.dock_msg = ''
+                self.set_phase({'beginner': 'BEGINNER', 'object': 'OBJECT', 'teach': 'OBJECT'}.get(cfg['track'], 'FRONT_ALIGN'))
             elif now - self.phase_t > cfg['quiet_timeout']:
                 self.finish(False, '/cmd_vel 이 조용해지지 않음 (다른 노드가 계속 발행 중)')
             return
@@ -384,6 +429,32 @@ class ParkingController(Node):
         else:
             self.send(0.0, 0.0)
             self.finish(True, 'PARKED (초급: 정면 근접 정지)')
+
+    # ---------------------------------------------------------------- 물체 앞 정위치
+    def ph_object(self, m, now):
+        v, w, done = self.dock.step(self.odom_t, self.odom[3], self.odom[4])
+        if self.dock.message != self.dock_msg and done is None:
+            self.dock_msg = self.dock.message
+            self.get_logger().info(f'  [정위치] {self.dock_msg}')
+        if done is None:
+            return self.send(v, w)
+        e = self.dock.errors()
+        self.dock_final = (e[0] + self.cfg['target_gap'], math.degrees(e[2])) if e else (float('nan'), float('nan'))
+        self.finish(done, ('정위치, ' if done else '') + self.dock.message)
+        self.dock.reset()
+
+    def ph_undock_object(self, m, now):
+        """물체를 보며 준비 위치만큼 똑바로 물러난다. 뒤가 막히면 하드 스톱이 멈춘다."""
+        if now - self.phase_t < max(0.1, self.cfg['work_time']):
+            self.undock_start = self.odom[:2]
+            return self.send(0, 0)
+        moved = math.hypot(self.odom[0] - self.undock_start[0], self.odom[1] - self.undock_start[1])
+        if moved >= self.dock.c['pre_gap'] - self.cfg['target_gap']:
+            self.send(0, 0)
+            if abs(self.odom[3]) < 0.01:
+                self.finish(True, f'물러남 (후진 {moved * 100:.0f} cm)')
+            return
+        self.send(-self.cfg['v_max'], 0.0)
 
     # ---------------------------------------------------------------- 숙련자 트랙
     def ph_front_align(self, m, now):
@@ -556,6 +627,8 @@ class ParkingController(Node):
         return False
 
     def final_errors(self):
+        if self.docking:
+            return self.dock_final
         m = self.meas or {}
         f = m.get('front') if self.cfg['track'] == 'beginner' else m.get('side')
         if not f:
@@ -604,6 +677,7 @@ class ParkingController(Node):
               'gap': round(f['gap'], 3) if f else None,
               'theta': round(math.degrees(f['theta']), 2) if f else None,
               'target_gap': self.cfg['target_gap'],
+              'step': self.dock.state if self.phase == 'OBJECT' else None,
               'clearance': round(m['clearance'], 3) if m.get('clearance') is not None else None}
         self.status_pub.publish(String(data=json.dumps(st)))
 
