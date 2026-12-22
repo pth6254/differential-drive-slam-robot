@@ -53,7 +53,8 @@ def generate_launch_description():
         package='nav2_lifecycle_manager', executable='lifecycle_manager',
         name='lifecycle_manager_navigation', output='screen',
         arguments=['--ros-args', '--log-level', log_level],
-        parameters=[{'use_sim_time': sim_time, 'autostart': True,
+        # bond_timeout: 기본 4초는 Pi 부하가 몰리면 멀쩡한 노드도 죽은 것으로 보고 Nav2 전체를 내린다
+        parameters=[{'use_sim_time': sim_time, 'autostart': True, 'bond_timeout': 10.0,
                      'node_names': [name for _, _, name, _ in NODES]}])]))
 
     return LaunchDescription([

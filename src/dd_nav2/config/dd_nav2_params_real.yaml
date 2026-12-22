@@ -14,7 +14,7 @@ bt_navigator:
     robot_base_frame: base_footprint
     odom_topic: /odom
     bt_loop_duration: 10
-    default_server_timeout: 20
+    default_server_timeout: 1000      # ms. 기본 20 은 Pi 가 바쁠 때 경로 재계산 응답이 조금만 늦어도 이동 전체를 실패로 끝낸다 (2026-12-22)
     wait_for_service_timeout: 1000
     action_server_result_timeout: 900.0
     navigators: ["navigate_to_pose", "navigate_through_poses"]

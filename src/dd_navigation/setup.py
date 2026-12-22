@@ -27,6 +27,7 @@ setup(
             'go_to_goal_topic = dd_navigation.go_to_goal_topic:main',
             'go_to_goal_action_server = dd_navigation.go_to_goal_action_server:main',
             'go_to_goal_action_client = dd_navigation.go_to_goal_action_client:main',
+            'zones = dd_navigation.zones:main',
         ],
     },
 )
